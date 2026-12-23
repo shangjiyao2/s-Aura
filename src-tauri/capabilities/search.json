@@ -1,0 +1,6 @@
+{
+  "identifier": "search",
+  "description": "Allow the application search window to control its own title bar",
+  "windows": ["search"],
+  "permissions": ["core:window:allow-close", "core:window:allow-start-dragging", "core:window:allow-minimize", "core:window:allow-toggle-maximize", "core:window:allow-is-maximized"]
+}

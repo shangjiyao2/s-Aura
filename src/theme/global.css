@@ -1,0 +1,77 @@
+/*
+ * s-Aura 全局主题变量：毛玻璃（默认）/纯色两种栅栏风格 + 深浅色。
+ * 栅栏层不使用组件库，所有视觉 token 集中于此（对应 UI 规范 2.1/2.2）。
+ */
+:root {
+  /* fence surface — dark (default); 透明度由设置注入（--fence-opacity*） */
+  --fence-opacity: 0.42;
+  --fence-opacity-solid: 0.55;
+  --fence-bg: rgb(16 16 20 / var(--fence-opacity));
+  --fence-bg-solid: rgb(16 16 20 / var(--fence-opacity-solid));
+  --fence-titlebar-bg: rgba(0, 0, 0, 0.18);
+  --fence-border: rgba(255, 255, 255, 0.08);
+  --fence-border-hover: rgba(255, 255, 255, 0.16);
+  --fence-radius: 8px;
+  --fence-blur: 30px;
+
+  --text-primary: rgba(255, 255, 255, 0.85);
+  --text-secondary: rgba(255, 255, 255, 0.6);
+  --item-hover-bg: rgba(255, 255, 255, 0.08);
+  --item-selected-bg: rgba(255, 255, 255, 0.14);
+  --item-selected-border: rgba(255, 255, 255, 0.35);
+
+  --titlebar-height: 28px;
+  --icon-size: 48px; /* 32 / 48 / 64 三档 */
+
+  --anim-fast: 100ms;
+  --anim-collapse: 180ms;
+  --anim-flyin: 240ms;
+  --anim-fade: 150ms;
+}
+
+[data-theme="light"] {
+  --fence-bg: rgb(250 250 252 / var(--fence-opacity));
+  --fence-bg-solid: rgb(250 250 252 / var(--fence-opacity-solid));
+  --fence-titlebar-bg: rgba(255, 255, 255, 0.25);
+  --fence-border: rgba(0, 0, 0, 0.08);
+  --fence-border-hover: rgba(0, 0, 0, 0.16);
+  --text-primary: rgba(0, 0, 0, 0.85);
+  --text-secondary: rgba(0, 0, 0, 0.6);
+  --item-hover-bg: rgba(0, 0, 0, 0.06);
+  --item-selected-bg: rgba(0, 0, 0, 0.1);
+  --item-selected-border: rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme-preset="black"] {
+  --fence-bg: #000000;
+  --fence-bg-solid: #000000;
+  --fence-titlebar-bg: rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme-preset="colorful"] {
+  --fence-bg: rgb(239 230 251 / var(--fence-opacity));
+  --fence-bg-solid: rgb(239 230 251 / var(--fence-opacity-solid));
+  --fence-titlebar-bg: rgba(154, 113, 213, 0.12);
+  --item-selected-bg: rgba(118, 81, 181, 0.15);
+  --item-selected-border: rgba(118, 81, 181, 0.4);
+}
+
+[data-reduced-motion="true"] * {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family:
+    "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -1,0 +1,87 @@
+// Real settings WebView / IPC checks; trajectory fixture is injected into the backend only.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+export async function runGestureChecks({fixture, cdp, until, control, targets, connect}) {
+  const checks = [];
+  const rejected = async (command, args, pattern) => {
+    const error = await cdp.evaluate(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)},${JSON.stringify(args)}).then(()=>null,error=>String(error))`);
+    assert.match(error ?? "unexpected success", pattern);
+  };
+  await rejected("get_gesture_settings", {}, /无权/);
+  assert.equal((await control("SETTINGS_GESTURES")).trim(), "Ok(())");
+  cdp.close();
+  cdp = await connect(await until(async () => (await targets()).find(item => item.url.includes("settings.html")), "gesture settings WebView"));
+  await until(() => cdp.evaluate(`document.querySelector(".settings-header h1")?.textContent==="手势" && !!document.querySelector(".gesture-settings:not([aria-busy=true])")`), "gesture settings UI");
+  const initial = await cdp.invoke("get_gesture_settings");
+  assert.equal(initial.enabled, false);
+  assert.equal(initial.shortcut, "Ctrl+Alt+G");
+  assert.equal(initial.standardTemplates.length, 36);
+  const settings = await cdp.invoke("load_settings");
+  await cdp.invoke("save_settings", {settings: {...settings, desktopEnabled: false, searchEnabled: false}});
+  const shortcut = "Ctrl+Alt+Shift+F22";
+  const enabled = await cdp.invoke("configure_gestures", {enabled: true, shortcut});
+  assert(enabled.registered);
+  await until(() => cdp.evaluate(`document.querySelector("#gesture-shortcut")?.value===${JSON.stringify(shortcut)} && document.querySelector(".gesture-status")?.textContent.includes("快捷键已启用")`), "gesture registration event");
+  await rejected("configure_gestures", {enabled: true, shortcut: "Ctrl+Alt+Escape"}, /Esc/);
+  await rejected("configure_gestures", {enabled: true, shortcut: "Ctrl+Alt+Space"}, /搜索快捷键/);
+  assert.equal((await cdp.invoke("get_gesture_settings")).shortcut, shortcut);
+  checks.push("Capture stays enabled with desktop/search disabled; registration events update UI; invalid/conflicting shortcuts preserve previous settings");
+  assert.equal((await control("GESTURE_SAMPLE")).trim(), "Ok(())");
+  const capture = (await cdp.invoke("get_gesture_settings")).lastCapture;
+  assert(capture?.points.length === 5 && capture.points[0].x < 0);
+  assert.equal(capture.recognition.label, "C");
+  assert.equal(capture.recognition.status, "matched");
+  await until(() => cdp.evaluate(`!!document.querySelector(".gesture-preview-frame svg polyline") && document.querySelector(".gesture-status")?.textContent.includes("轨迹已完成")`), "capture preview event");
+  await until(() => cdp.evaluate(`document.querySelector(".gesture-recognized-label")?.textContent==="C" && document.querySelector("#gesture-label")?.value==="C"`), "recognition result and suggested label");
+  await rejected("save_gesture_template", {captureId: "stale", label: "C"}, /失效/);
+  await rejected("save_gesture_template", {captureId: capture.id, label: "Chrome"}, /字母/);
+  await cdp.evaluate(`(() => { const input=document.querySelector("#gesture-label"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,"c"); input.dispatchEvent(new Event("input",{bubbles:true})); return true; })()`);
+  await until(() => cdp.evaluate(`document.querySelector("#gesture-label")?.value==="C" && !document.querySelector(".gesture-save-form button[type=submit]")?.disabled`), "gesture label input");
+  await cdp.evaluate(`document.querySelector(".gesture-save-form").requestSubmit(); true`);
+  await until(async () => (await cdp.invoke("get_gesture_settings")).templates.length === 1, "gesture save IPC");
+  await until(() => cdp.evaluate(`document.querySelector(".gesture-template strong")?.textContent==="C" && document.querySelector(".gesture-save-status")?.textContent.includes("已保存")`), "saved gesture feedback");
+  const persisted = JSON.parse(fs.readFileSync(path.join(fixture, "config", "gestures.json"), "utf8"));
+  assert.equal(persisted.templates[0].label, "C");
+  assert.equal(persisted.templates[0].points.length, 5);
+  assert.equal((await cdp.invoke("get_gesture_settings")).lastCapture, null);
+  checks.push("Backend capture event displays negative-coordinate trajectory; UI saves authoritative capture by ID, rejects invalid input, persists template and displays success");
+  await cdp.evaluate(`document.querySelector(".gesture-standards details").open=true; true`);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll(".gesture-standard-grid button").length`), 36);
+  await cdp.evaluate(`[...document.querySelectorAll(".gesture-standard-grid button")].find(button=>button.textContent==="2").click(); true`);
+  await until(() => cdp.evaluate(`document.querySelector(".gesture-standard-preview strong")?.textContent==="2" && !!document.querySelector(".gesture-standard-preview polyline")`), "digit standard preview");
+  checks.push("Built-in recognition shows C and suggests its label; all 36 standard shapes are available and digit preview switches correctly");
+  assert.equal((await control("GESTURE_DIGIT_SAMPLE")).trim(), "Ok(())");
+  assert.equal((await cdp.invoke("get_gesture_settings")).lastCapture.recognition.label, "2");
+  await until(() => cdp.evaluate(`document.querySelector(".gesture-recognized-label")?.textContent==="2" && document.querySelector("#gesture-label")?.value==="2"`), "digit recognition result");
+  assert.equal((await control("GESTURE_UNMATCHED_SAMPLE")).trim(), "Ok(())");
+  assert.equal((await cdp.invoke("get_gesture_settings")).lastCapture.recognition.status, "unmatched");
+  await until(() => cdp.evaluate(`!!document.querySelector(".gesture-recognition.unmatched") && document.querySelector("#gesture-label")?.value===""`), "unmatched result never prefills a character");
+  assert.equal((await control("GESTURE_O_SAMPLE")).trim(), "Ok(())");
+  const oval = (await cdp.invoke("get_gesture_settings")).lastCapture;
+  await cdp.invoke("save_gesture_template", {captureId: oval.id, label: "0"});
+  assert.equal((await control("GESTURE_O_SAMPLE")).trim(), "Ok(())");
+  assert.equal((await cdp.invoke("get_gesture_settings")).lastCapture.recognition.status, "ambiguous");
+  await until(() => cdp.evaluate(`!!document.querySelector(".gesture-recognition.ambiguous") && document.querySelector("#gesture-label")?.value==="" && !document.querySelector(".gesture-recognized-label")`), "ambiguous result never prefills a character");
+  checks.push("Digit 2 is recognized; scribbles and identical O/0 calibrations show unmatched or ambiguous status without silently choosing a character");
+  for (const width of [800, 320]) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", {width, height: 760, deviceScaleFactor: 1, mobile: false});
+    await until(() => cdp.evaluate(`document.documentElement.clientWidth===${width}`), "settings viewport");
+    assert(await cdp.evaluate(`document.documentElement.scrollWidth<=${width} && document.querySelector(".gesture-settings").scrollWidth<=document.querySelector(".gesture-settings").clientWidth+1`), `gesture settings must fit ${width}px`);
+    fs.writeFileSync(path.join(fixture, `gestures-${width}.png`), Buffer.from((await cdp.send("Page.captureScreenshot", {format: "png"})).data, "base64"));
+  }
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  await cdp.invoke("configure_gestures", {enabled: false, shortcut});
+  assert.equal((await cdp.invoke("get_gesture_settings")).registered, false);
+  await cdp.send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: "dark"}]});
+  fs.writeFileSync(path.join(fixture, "gestures-dark.png"), Buffer.from((await cdp.send("Page.captureScreenshot", {format: "png"})).data, "base64"));
+  assert.equal((await control("SETTINGS_CLOSE")).trim(), "Ok(())");
+  cdp.close();
+  await until(async () => !(await targets()).some(item => item.url.includes("settings.html")), "gesture settings closed");
+  assert.equal((await control("SETTINGS_GESTURES")).trim(), "Ok(())");
+  cdp = await connect(await until(async () => (await targets()).find(item => item.url.includes("settings.html")), "gesture settings reopened"));
+  await until(() => cdp.evaluate(`document.querySelector(".gesture-template strong")?.textContent==="C"`), "restored gesture preview");
+  checks.push("800px and 320px layouts fit; dark screenshot captured; disabling releases shortcut; saved template survives window recreation");
+  return {cdp, checks};
+}

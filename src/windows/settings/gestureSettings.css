@@ -1,0 +1,55 @@
+.gesture-settings .card-body { padding-bottom: 14px; }
+.gesture-settings .card-heading { margin: 0; }
+.gesture-settings .gesture-status { display: flex; align-items: center; gap: 8px; margin: 13px 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+.gesture-status-dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--muted); }
+.gesture-status.is-ready { color: var(--accent); }
+.gesture-status.is-ready .gesture-status-dot { background: var(--accent); }
+.gesture-status.is-capturing { color: var(--accent); font-weight: 550; }
+.gesture-status.is-capturing .gesture-status-dot { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.gesture-instructions { margin: 14px 0 0; padding: 12px 14px 12px 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-soft); color: var(--muted); font-size: 11.5px; line-height: 1.8; }
+.gesture-instructions li + li { margin-top: 4px; }
+.gesture-settings kbd { padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text); font: inherit; overflow-wrap: anywhere; }
+.gesture-preview { display: block; width: 100%; height: 180px; color: var(--accent); }
+.gesture-preview.is-compact { height: 84px; }
+.gesture-preview-frame { overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-soft); }
+.gesture-preview-empty { display: grid; place-items: center; min-height: 180px; padding: 20px; color: var(--muted); font-size: 12px; line-height: 1.8; text-align: center; }
+.gesture-preview-meta { display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; margin: 10px 0 14px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.gesture-save-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+.gesture-save-label { flex: 1; min-width: 120px; }
+.gesture-save-label label { display: block; margin-bottom: 7px; color: var(--text); font-size: 12px; font-weight: 550; }
+.gesture-save-form .ant-btn { flex-shrink: 0; }
+.gesture-settings .gesture-error { color: var(--danger); overflow-wrap: anywhere; }
+.gesture-save-status { margin: 9px 0 0; min-height: 18px; color: var(--accent); font-size: 11px; line-height: 1.6; }
+.gesture-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gesture-list-heading > span { color: var(--muted); font-size: 11px; font-weight: 400; }
+.gesture-template-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.gesture-template { min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-soft); }
+.gesture-template > strong { display: block; color: var(--text); font-size: 17px; font-weight: 650; line-height: 1.2; }
+.gesture-template > small { display: block; margin-top: 7px; color: var(--muted); font-size: 10px; line-height: 1.6; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gesture-settings .gesture-retry { margin-left: auto; }
+.gesture-recognition { display: flex; flex-direction: column; gap: 9px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.gesture-recognition.matched { border-color: var(--accent-border); }
+.gesture-recognized-label { font-size: 34px; line-height: 1.1; color: var(--accent); }
+.gesture-recognition small { color: var(--muted); font-size: 11px; }
+.gesture-candidates { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 11px; }
+.gesture-candidates b { color: var(--text); }
+.gesture-standards summary { cursor: pointer; padding: 14px 0; font-size: 12px; font-weight: 550; color: var(--text); }
+.gesture-standard-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; margin: 14px 0; }
+.gesture-standard-grid button { min-width: 0; padding: 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-soft); color: var(--text); cursor: pointer; }
+.gesture-standard-grid button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.gesture-standard-grid button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gesture-standard-preview { border-top: 1px solid var(--line); padding-top: 10px; color: var(--text); }
+.gesture-binding-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.gesture-binding-form label { display: flex; flex-direction: column; gap: 7px; min-width: 72px; color: var(--text); font-size: 12px; }
+.gesture-binding-form .gesture-binding-app { flex: 1; min-width: min(100%, 180px); }
+.gesture-binding-form .ant-select { width: 100%; }
+.gesture-binding-list { list-style: none; padding: 0; margin: 14px 0; }
+.gesture-binding-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.gesture-binding-list li > strong { font-size: 18px; color: var(--accent); }
+.gesture-binding-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.gesture-action-result { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 12px; line-height: 1.7; }
+.gesture-action-result.failed { color: var(--danger); }
+@media (max-width: 600px) {
+  .gesture-settings .setting-row { gap: 12px; }
+  .gesture-settings .setting-control { min-width: 0; }
+}

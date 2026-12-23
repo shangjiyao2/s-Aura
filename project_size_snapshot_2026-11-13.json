@@ -1,0 +1,785 @@
+{
+  "measuredAt": "2026-11-13T02:03:22.225Z",
+  "root": "D:\\AI\\workspace\\s-light-mg",
+  "totalBytes": 16284051249,
+  "totalFiles": 35956,
+  "skippedLinks": 597,
+  "uniqueBytes": 11734424628,
+  "uniqueFiles": 30421,
+  "rootEntries": [
+    {
+      "path": "src-tauri",
+      "bytes": 16093258465,
+      "files": 15505
+    },
+    {
+      "path": "node_modules",
+      "bytes": 166357176,
+      "files": 20155
+    },
+    {
+      "path": ".smoke-test",
+      "bytes": 16437617,
+      "files": 139
+    },
+    {
+      "path": "dist-portable",
+      "bytes": 6316311,
+      "files": 79
+    },
+    {
+      "path": "dist",
+      "bytes": 1038037,
+      "files": 9
+    },
+    {
+      "path": "scripts",
+      "bytes": 132013,
+      "files": 10
+    },
+    {
+      "path": "src",
+      "bytes": 109306,
+      "files": 18
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "bytes": 77310,
+      "files": 1
+    },
+    {
+      "path": "code_review_2026-09-13.md",
+      "bytes": 65615,
+      "files": 1
+    },
+    {
+      "path": ".config-backup-20260814",
+      "bytes": 44765,
+      "files": 10
+    },
+    {
+      "path": "feature_inventory_2026-09-13.md",
+      "bytes": 30329,
+      "files": 1
+    },
+    {
+      "path": "architecture_design_document.md",
+      "bytes": 26169,
+      "files": 1
+    },
+    {
+      "path": "task_list.md",
+      "bytes": 22179,
+      "files": 1
+    },
+    {
+      "path": ".config-backup-20260812",
+      "bytes": 20813,
+      "files": 5
+    },
+    {
+      "path": ".config-backup-20260811",
+      "bytes": 20311,
+      "files": 5
+    },
+    {
+      "path": "audit_report.md",
+      "bytes": 19571,
+      "files": 1
+    },
+    {
+      "path": "ui_ux_specifications.md",
+      "bytes": 14570,
+      "files": 1
+    },
+    {
+      "path": "requirement.md",
+      "bytes": 13940,
+      "files": 1
+    },
+    {
+      "path": "p1_fix_report_2026-09-14.md",
+      "bytes": 13374,
+      "files": 1
+    },
+    {
+      "path": "fix_changelog.md",
+      "bytes": 12676,
+      "files": 1
+    },
+    {
+      "path": "features_v1.0.md",
+      "bytes": 6440,
+      "files": 1
+    },
+    {
+      "path": "deployment.md",
+      "bytes": 5738,
+      "files": 1
+    },
+    {
+      "path": "features_v1.2.md",
+      "bytes": 3015,
+      "files": 1
+    },
+    {
+      "path": "features_v1.1.md",
+      "bytes": 2661,
+      "files": 1
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 658,
+      "files": 1
+    },
+    {
+      "path": "package.json",
+      "bytes": 618,
+      "files": 1
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 533,
+      "files": 1
+    },
+    {
+      "path": "onboarding.html",
+      "bytes": 326,
+      "files": 1
+    },
+    {
+      "path": "fence.html",
+      "bytes": 322,
+      "files": 1
+    },
+    {
+      "path": "settings.html",
+      "bytes": 322,
+      "files": 1
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 69,
+      "files": 1
+    }
+  ],
+  "targetEntries": [
+    {
+      "path": "src-tauri/target/debug",
+      "bytes": 13416200581,
+      "files": 11145
+    },
+    {
+      "path": "src-tauri/target/release",
+      "bytes": 2676126939,
+      "files": 4313
+    },
+    {
+      "path": "src-tauri/target/.rustc_info.json",
+      "bytes": 1118,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/CACHEDIR.TAG",
+      "bytes": 177,
+      "files": 1
+    }
+  ],
+  "debugEntries": [
+    {
+      "path": "src-tauri/target/debug/deps",
+      "bytes": 5767749714,
+      "files": 2733
+    },
+    {
+      "path": "src-tauri/target/debug/incremental",
+      "bytes": 5206785774,
+      "files": 3823
+    },
+    {
+      "path": "src-tauri/target/debug/build",
+      "bytes": 918367073,
+      "files": 1391
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.lib",
+      "bytes": 907323180,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/libs_aura_lib.rlib",
+      "bytes": 344908544,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura.pdb",
+      "bytes": 156471296,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.pdb",
+      "bytes": 93523968,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/s-aura.exe",
+      "bytes": 19888640,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/.fingerprint",
+      "bytes": 957271,
+      "files": 3178
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.dll",
+      "bytes": 146432,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/logs",
+      "bytes": 50739,
+      "files": 3
+    },
+    {
+      "path": "src-tauri/target/debug/config",
+      "bytes": 20001,
+      "files": 5
+    },
+    {
+      "path": "src-tauri/target/debug/s-aura.d",
+      "bytes": 1929,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/libs_aura_lib.d",
+      "bytes": 1888,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.d",
+      "bytes": 1884,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.dll.lib",
+      "bytes": 1570,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.dll.exp",
+      "bytes": 678,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/debug/.cargo-lock",
+      "bytes": 0,
+      "files": 1
+    }
+  ],
+  "releaseEntries": [
+    {
+      "path": "src-tauri/target/release/deps",
+      "bytes": 1907706213,
+      "files": 1241
+    },
+    {
+      "path": "src-tauri/target/release/build",
+      "bytes": 582000780,
+      "files": 1076
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.lib",
+      "bytes": 142306016,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/libs_aura_lib.rlib",
+      "bytes": 34886448,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/s-aura.exe",
+      "bytes": 4297216,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/s_aura.pdb",
+      "bytes": 2650112,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.pdb",
+      "bytes": 1634304,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/.fingerprint",
+      "bytes": 505153,
+      "files": 1978
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.dll",
+      "bytes": 117248,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/config",
+      "bytes": 13627,
+      "files": 5
+    },
+    {
+      "path": "src-tauri/target/release/s-aura.d",
+      "bytes": 2352,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/libs_aura_lib.d",
+      "bytes": 2311,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.d",
+      "bytes": 2307,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.dll.lib",
+      "bytes": 1570,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.dll.exp",
+      "bytes": 682,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/logs",
+      "bytes": 600,
+      "files": 1
+    },
+    {
+      "path": "src-tauri/target/release/.cargo-lock",
+      "bytes": 0,
+      "files": 1
+    }
+  ],
+  "nodeModulesEntries": [
+    {
+      "path": "node_modules/.pnpm",
+      "bytes": 149034953,
+      "files": 20075
+    },
+    {
+      "path": "node_modules/.vite",
+      "bytes": 17289805,
+      "files": 63
+    },
+    {
+      "path": "node_modules/.bin",
+      "bytes": 19407,
+      "files": 15
+    },
+    {
+      "path": "node_modules/.modules.yaml",
+      "bytes": 12404,
+      "files": 1
+    },
+    {
+      "path": "node_modules/.pnpm-workspace-state-v1.json",
+      "bytes": 607,
+      "files": 1
+    }
+  ],
+  "pnpmLargest": [
+    {
+      "path": "node_modules/.pnpm/antd@5.29.3_react-dom@18.3.1_react@18.3.1__react@18.3.1",
+      "bytes": 48376800,
+      "files": 3755
+    },
+    {
+      "path": "node_modules/.pnpm/typescript@5.6.3",
+      "bytes": 22445286,
+      "files": 127
+    },
+    {
+      "path": "node_modules/.pnpm/@tauri-apps+cli-win32-x64-msvc@2.11.4",
+      "bytes": 15236395,
+      "files": 3
+    },
+    {
+      "path": "node_modules/.pnpm/@esbuild+win32-x64@0.21.5",
+      "bytes": 9914373,
+      "files": 3
+    },
+    {
+      "path": "node_modules/.pnpm/@ant-design+icons@5.6.1_rea_e7698d4cd1fc8436afad1b188c3665aa",
+      "bytes": 8766218,
+      "files": 4206
+    },
+    {
+      "path": "node_modules/.pnpm/react-dom@18.3.1_react@18.3.1",
+      "bytes": 4517310,
+      "files": 35
+    },
+    {
+      "path": "node_modules/.pnpm/@ant-design+icons-svg@4.5.0",
+      "bytes": 3649833,
+      "files": 5090
+    },
+    {
+      "path": "node_modules/.pnpm/vite@5.4.21",
+      "bytes": 3291520,
+      "files": 40
+    }
+  ],
+  "portableEntries": [
+    {
+      "path": "dist-portable/s-Aura",
+      "bytes": 4461245,
+      "files": 78
+    },
+    {
+      "path": "dist-portable/s-Aura-1.2.1-portable.zip",
+      "bytes": 1855066,
+      "files": 1
+    }
+  ],
+  "smokeEntries": [
+    {
+      "path": ".smoke-test/redeploy-20260914-152848",
+      "bytes": 6839981,
+      "files": 31
+    },
+    {
+      "path": ".smoke-test/s-Aura.exe",
+      "bytes": 4504576,
+      "files": 1
+    },
+    {
+      "path": ".smoke-test/review-20260913",
+      "bytes": 3697332,
+      "files": 17
+    },
+    {
+      "path": ".smoke-test/p1-fixes-20260914",
+      "bytes": 1375075,
+      "files": 85
+    },
+    {
+      "path": ".smoke-test/config",
+      "bytes": 19961,
+      "files": 4
+    },
+    {
+      "path": ".smoke-test/logs",
+      "bytes": 692,
+      "files": 1
+    }
+  ],
+  "targetExtensions": [
+    {
+      "ext": ".o",
+      "bytes": 4483585769,
+      "files": 4217
+    },
+    {
+      "ext": ".rlib",
+      "bytes": 3697498880,
+      "files": 826
+    },
+    {
+      "ext": ".lib",
+      "bytes": 2194053484,
+      "files": 113
+    },
+    {
+      "ext": ".rmeta",
+      "bytes": 1807862158,
+      "files": 1087
+    },
+    {
+      "ext": ".pdb",
+      "bytes": 1682763776,
+      "files": 273
+    },
+    {
+      "ext": ".bin",
+      "bytes": 1429243134,
+      "files": 263
+    },
+    {
+      "ext": ".exe",
+      "bytes": 607713792,
+      "files": 219
+    },
+    {
+      "ext": ".dll",
+      "bytes": 173775448,
+      "files": 63
+    },
+    {
+      "ext": ".d",
+      "bytes": 6402623,
+      "files": 1217
+    },
+    {
+      "ext": ".js",
+      "bytes": 3116153,
+      "files": 77
+    }
+  ],
+  "largestFiles": [
+    {
+      "path": "src-tauri/target/debug/deps/s_aura_lib.lib",
+      "bytes": 907323180,
+      "modified": "2026-08-10T13:17:46.581Z"
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura_lib.lib",
+      "bytes": 907323180,
+      "modified": "2026-08-10T13:17:46.581Z"
+    },
+    {
+      "path": "src-tauri/target/debug/deps/libs_aura_lib.rlib",
+      "bytes": 344908544,
+      "modified": "2026-08-10T13:17:49.035Z"
+    },
+    {
+      "path": "src-tauri/target/debug/libs_aura_lib.rlib",
+      "bytes": 344908544,
+      "modified": "2026-08-10T13:17:49.035Z"
+    },
+    {
+      "path": "src-tauri/target/debug/deps/s_aura.pdb",
+      "bytes": 156471296,
+      "modified": "2026-08-10T13:17:50.769Z"
+    },
+    {
+      "path": "src-tauri/target/debug/s_aura.pdb",
+      "bytes": 156471296,
+      "modified": "2026-08-10T13:17:50.769Z"
+    },
+    {
+      "path": "src-tauri/target/debug/deps/libwindows-cf8b82c8e10d0780.rlib",
+      "bytes": 154792364,
+      "modified": "2026-09-13T08:47:46.479Z"
+    },
+    {
+      "path": "src-tauri/target/debug/deps/libwindows-8598de4fc79694f7.rlib",
+      "bytes": 153803672,
+      "modified": "2026-08-10T09:40:38.713Z"
+    },
+    {
+      "path": "src-tauri/target/release/deps/s_aura_lib.lib",
+      "bytes": 142306016,
+      "modified": "2026-09-14T07:29:30.378Z"
+    },
+    {
+      "path": "src-tauri/target/release/s_aura_lib.lib",
+      "bytes": 142306016,
+      "modified": "2026-09-14T07:29:30.378Z"
+    },
+    {
+      "path": "src-tauri/target/debug/deps/libwindows-4bbaf904386bc740.rlib",
+      "bytes": 128926156,
+      "modified": "2026-08-09T11:40:33.941Z"
+    },
+    {
+      "path": "src-tauri/target/release/deps/libwindows-555187a76f56c0c4.rlib",
+      "bytes": 111916242,
+      "modified": "2026-08-11T12:18:32.251Z"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".smoke-test/redeploy-20260914-152848/s-Aura-1.2.1-portable.previous.zip",
+      "bytes": 2153575,
+      "modified": "2026-08-17T09:23:41.567Z",
+      "sha256": "cc66111e42c809a197502fe946bcbd2fd6499b7accb39eca07aee30704a1a537"
+    },
+    {
+      "path": ".smoke-test/redeploy-20260914-152848/s-Aura.previous.exe",
+      "bytes": 4580864,
+      "modified": "2026-08-17T09:23:38.002Z",
+      "sha256": "504cc31347bee8fb6ee8f40fc7e9718a3e5d6124599bb0085b7814e60b7ccafd"
+    },
+    {
+      "path": ".smoke-test/review-20260913/update-url-tests.exe",
+      "bytes": 753152,
+      "modified": "2026-09-13T08:54:16.328Z",
+      "sha256": "42e39fc33406306f7d6a237acba1112a9f210e83a6c42554828dbccfe85c863e"
+    },
+    {
+      "path": ".smoke-test/s-Aura.exe",
+      "bytes": 4504576,
+      "modified": "2026-08-11T12:26:38.269Z",
+      "sha256": "228dac787e20b542d74825070de977cb28807166a4df2bdfe96a041cf901d575"
+    },
+    {
+      "path": "dist-portable/s-Aura/s-Aura.exe",
+      "bytes": 4297216,
+      "modified": "2026-09-14T07:30:00.451Z",
+      "sha256": "01408d13bbcf802a8d37b4f9be0ea9bb1a1d188d1a856e4ff7c081d22e63dc10"
+    },
+    {
+      "path": "dist-portable/s-Aura-1.2.1-portable.zip",
+      "bytes": 1855066,
+      "modified": "2026-09-14T09:02:30.925Z",
+      "sha256": "a15566244f25b0b1ac0a916afebcec4fab731a8e5e5d6306c7e0aa4744fc8965"
+    },
+    {
+      "path": "src-tauri/target/debug/s-aura.exe",
+      "bytes": 19888640,
+      "modified": "2026-08-10T13:17:50.759Z",
+      "sha256": "bcd5d2dd8a9ee4d9cc7b48c8e3a0c412f2fc7ecd1f2823eafe9f3a275169568c"
+    },
+    {
+      "path": "src-tauri/target/release/s-aura.exe",
+      "bytes": 4297216,
+      "modified": "2026-09-14T07:30:00.451Z",
+      "sha256": "01408d13bbcf802a8d37b4f9be0ea9bb1a1d188d1a856e4ff7c081d22e63dc10"
+    }
+  ],
+  "source": {
+    "rust": {
+      "files": 35,
+      "bytes": 497133,
+      "lines": 13354
+    },
+    "frontend": {
+      "files": 18,
+      "bytes": 109306,
+      "lines": 3425
+    }
+  },
+  "distFiles": [
+    {
+      "path": "dist/assets/engine-BTE_oF5v.js",
+      "bytes": 201351,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/assets/fence-BylWT2Qi.js",
+      "bytes": 42370,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/assets/fence-CLu5Wzjs.css",
+      "bytes": 6899,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/assets/index-CnS8ZXqc.js",
+      "bytes": 401948,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/assets/onboarding-DxWaiJ8v.js",
+      "bytes": 2819,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/assets/settings-BarFFuJP.js",
+      "bytes": 381193,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/fence.html",
+      "bytes": 483,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/onboarding.html",
+      "bytes": 489,
+      "modified": "2026-09-14T07:28:53.216Z"
+    },
+    {
+      "path": "dist/settings.html",
+      "bytes": 485,
+      "modified": "2026-09-14T07:28:53.216Z"
+    }
+  ],
+  "hardLinkAnalysis": {
+    "uniqueBytes": 11734424628,
+    "uniqueFiles": 30421,
+    "buckets": [
+      {
+        "path": "node_modules",
+        "logicalBytes": 166357176,
+        "files": 20155,
+        "uniqueBytes": 164297792,
+        "uniqueFiles": 16792
+      },
+      {
+        "path": "src-tauri/target",
+        "logicalBytes": 16092328815,
+        "files": 15460,
+        "uniqueBytes": 11544761400,
+        "uniqueFiles": 13288
+      },
+      {
+        "path": "src-tauri/target/debug",
+        "logicalBytes": 13416200581,
+        "files": 11145,
+        "uniqueBytes": 9327072182,
+        "uniqueFiles": 9082
+      },
+      {
+        "path": "src-tauri/target/debug/incremental",
+        "logicalBytes": 5206785774,
+        "files": 3823,
+        "uniqueBytes": 3538273317,
+        "uniqueFiles": 2376
+      },
+      {
+        "path": "src-tauri/target/release",
+        "logicalBytes": 2676126939,
+        "files": 4313,
+        "uniqueBytes": 2217687923,
+        "uniqueFiles": 4204
+      }
+    ],
+    "sampleHardLinks": [
+      {
+        "path": "src-tauri/target/debug/deps/s_aura_lib.lib",
+        "nlink": 2,
+        "identity": "0:3096224744288787"
+      },
+      {
+        "path": "src-tauri/target/debug/s_aura_lib.lib",
+        "nlink": 2,
+        "identity": "0:3096224744288787"
+      },
+      {
+        "path": "src-tauri/target/release/deps/s_aura_lib.lib",
+        "nlink": 2,
+        "identity": "0:4222124651566429"
+      },
+      {
+        "path": "src-tauri/target/release/s_aura_lib.lib",
+        "nlink": 2,
+        "identity": "0:4222124651566429"
+      }
+    ]
+  },
+  "method": "Sum of logical regular-file lengths without following directory links. Unique sizes deduplicated using BigInt stat dev:ino identity; neither metric is filesystem allocated size.",
+  "verification": {
+    "typescript": "node node_modules/typescript/bin/tsc --noEmit: exit 0",
+    "regression": "node --test --test-reporter=spec scripts/test-p1-package.mjs scripts/test-p1-webview.mjs: 72 passed, 0 failed",
+    "zipEntries": [
+      {
+        "path": "s-Aura/README.txt",
+        "bytes": 277
+      },
+      {
+        "path": "s-Aura/s-Aura.exe",
+        "bytes": 4297216
+      }
+    ],
+    "zipExecutableSha256": "01408d13bbcf802a8d37b4f9be0ea9bb1a1d188d1a856e4ff7c081d22e63dc10",
+    "gui": "Not run",
+    "rustBuild": "Not run; review-only/documentation scope",
+    "git": "Not a git repository"
+  }
+}
