@@ -5,6 +5,7 @@ import { useIconStore } from "@/stores/iconStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useUiStore } from "@/stores/uiStore";
 import { formatFileSize, formatModified } from "../search/fileModel";
+import { detailColumns } from "./presentation";
 
 interface Props {
   id: string;
@@ -13,11 +14,12 @@ interface Props {
   onIconMouseDown: (e: React.MouseEvent, fenceId: string, id: string) => void;
   onLaunch: (id: string) => void;
   details?: boolean;
+  fenceWidth?: number;
   tabIndex?: number;
 }
 
 /** 单个图标（UI 规范 4.2）：悬停/选中/重命名/飞入状态；右键走系统原生菜单。 */
-export function IconItem({ id, fenceId, iconSize, onIconMouseDown, onLaunch, details = false, tabIndex = -1 }: Props) {
+export function IconItem({ id, fenceId, iconSize, onIconMouseDown, onLaunch, details = false, fenceWidth = 0, tabIndex = -1 }: Props) {
   const { t, i18n } = useTranslation();
   const item = useIconStore((s) => s.items[id]);
   const icon = useIconStore((s) => s.icons[id]);
@@ -69,6 +71,9 @@ export function IconItem({ id, fenceId, iconSize, onIconMouseDown, onLaunch, det
   }, [renaming, item]);
 
   if (!item) return null;
+  const columns = detailColumns(fenceWidth);
+  const fileType = item.kind === "folder" ? t("categories.folders") : item.ext.toUpperCase() || "—";
+  const modified = details ? formatModified(item.modified == null ? null : item.modified * 1000, i18n.language.startsWith("en")) : "";
 
   const commitRename = () => {
     if (renameSubmitted.current) return;
@@ -107,7 +112,7 @@ export function IconItem({ id, fenceId, iconSize, onIconMouseDown, onLaunch, det
       tabIndex={tabIndex}
       className={`icon-item${details ? " is-details" : ""}${selected ? " selected" : ""}${fresh ? " fly-in" : ""}`}
       data-icon-id={id}
-      title={item.displayName}
+      title={item.displayName + (details ? "\n" + [fileType, formatFileSize(item.size ?? null), modified].join(" · ") : "")}
       onMouseDown={(e) => {
         pointerFocus.current = true; element.current?.focus({ preventScroll: true }); pointerFocus.current = false;
         onIconMouseDown(e, fenceId, id);
@@ -128,11 +133,11 @@ export function IconItem({ id, fenceId, iconSize, onIconMouseDown, onLaunch, det
       onDoubleClick={() => onLaunch(id)}
       onContextMenu={onContextMenu}
     >
-      {icon ? (
+      <span className="item-icon-slot">{icon ? (
         <img src={icon} draggable={false} alt="" />
       ) : (
         <div className="icon-placeholder" aria-hidden="true">{item.kind === "folder" ? "▰" : item.kind === "lnk" ? "↗" : "▤"}</div>
-      )}
+      )}</span>
       {renaming ? (
         <input
           ref={inputRef}
@@ -150,11 +155,15 @@ export function IconItem({ id, fenceId, iconSize, onIconMouseDown, onLaunch, det
         <span className="item-copy">
           <span className="label">{item.displayName}</span>
           {details && <span className="item-metadata">
-            {item.kind === "folder" ? t("categories.folders") : [item.ext.toUpperCase(), formatFileSize(item.size ?? null)].filter(Boolean).join(" · ")}
-            {" · "}{formatModified(item.modified ?? null, i18n.language.startsWith("zh"))}
+            {columns.type ? item.path : fileType}
           </span>}
         </span>
       )}
+      {details && !renaming && <>
+        {columns.date && <span className="item-column item-date">{modified}</span>}
+        {columns.type && <span className="item-column item-type">{fileType}</span>}
+        {columns.size && <span className="item-column item-size">{item.kind === "folder" ? "—" : formatFileSize(item.size ?? null)}</span>}
+      </>}
     </div>
   );
 }

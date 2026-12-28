@@ -1,5 +1,7 @@
 /* 栅栏画布样式（T3）。视觉 token 见 global.css，此处为结构/状态类。 */
 
+.fence, .fence * { box-sizing: border-box; }
+
 .fence {
   position: absolute;
   display: flex;
@@ -36,7 +38,8 @@
   font-weight: 600;
   color: var(--text-primary);
   display: grid;
-  grid-template-columns: var(--title-actions, 44px) minmax(0, 1fr) var(--title-actions, 44px);
+  grid-template-columns: 16px minmax(0, 1fr) var(--title-actions, 66px);
+  column-gap: 8px;
   align-items: center;
   cursor: default;
   user-select: none;
@@ -47,7 +50,7 @@
 .fence-titlebar .title {
   grid-column: 2;
   min-width: 0;
-  text-align: center;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -77,18 +80,18 @@
   border-radius: 4px;
 }
 .fence-title-actions .collapse-btn, .fence-title-actions .view-btn {
-  visibility: hidden;
+  opacity: 0;
 }
 .fence:hover .collapse-btn, .fence:hover .view-btn,
 .fence:focus-within .collapse-btn, .fence:focus-within .view-btn {
-  visibility: visible;
+  opacity: 1;
 }
 .fence-title-actions button:hover { background: var(--item-hover-bg); }
 .fence-title-actions button:focus-visible { outline: 2px solid var(--item-selected-border); }
 .fence-titlebar input {
   grid-column: 2;
   min-width: 0;
-  text-align: center;
+  text-align: left;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid var(--item-selected-border);
   border-radius: 4px;
@@ -170,8 +173,7 @@
   opacity: 0.6;
   color: var(--text-secondary);
   font-size: calc(var(--icon-size) * 0.6);
-  background: var(--item-hover-bg);
-  border-radius: 8px;
+  background: transparent;
 }
 .icon-item .item-copy {
   display: flex; flex-direction: column; min-width: 0; width: 100%;
@@ -193,7 +195,7 @@
   font-size: 10px; color: var(--text-secondary); line-height: 15px;
 }
 @media (hover: none) {
-  .fence-title-actions .collapse-btn, .fence-title-actions .view-btn { visibility: visible; }
+  .fence-title-actions .collapse-btn, .fence-title-actions .view-btn { opacity: 1; }
 }
 @media (forced-colors: active) {
   .fence { background: Canvas; color: CanvasText; border-color: CanvasText; }
@@ -300,6 +302,13 @@
   padding: 6px 10px;
   border-radius: 5px;
   cursor: pointer;
+  width: 100%;
+  display: block;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
 }
 .ctx-menu .item:hover {
   background: var(--item-hover-bg);
@@ -339,3 +348,26 @@
   cursor: pointer;
   font-size: 12px;
 }
+
+/* Shared shell identity and file surfaces, matching DeskBox's restrained chrome. */
+.fence-title-icon { width: 16px; height: 16px; opacity: .8; }
+.fence-title-actions button { transition: opacity var(--anim-fast), background var(--anim-fast); }
+.fence-title-actions button:focus-visible { opacity: 1; outline-offset: -2px; }
+.fence.narrow .fence-titlebar { column-gap: 6px; }
+.item-icon-slot { display: grid; place-items: center; flex: 0 0 auto; width: var(--icon-size); height: var(--icon-size); }
+.item-icon-slot img { object-fit: contain; }
+.icon-item .label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.icon-item.is-details .item-copy { flex: 1; width: auto; }
+.icon-item.is-details .label { display: block; text-align: left; font-size: 12px; max-height: 17px; }
+.item-column { flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.item-date { width: 78px; }
+.item-type { width: 54px; }
+.item-size { width: 54px; text-align: right; }
+.ctx-menu .item { min-height: 32px; }
+.ctx-menu .item:focus-visible { outline: 2px solid var(--item-selected-border); outline-offset: -2px; background: var(--item-hover-bg); }
+.ctx-menu .item.is-current { background: var(--item-selected-bg); }
+.ctx-menu .item.is-danger { color: #ffb4ab; }
+[data-theme="light"] .ctx-menu .item.is-danger { color: #b42318; }
+.toast { max-width: min(420px, calc(100vw - 32px)); }
+.toast > span { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .fence *, .ctx-menu, .toast { animation: none !important; transition: none !important; } }

@@ -27,6 +27,8 @@
     "quit": "退出"
   },
   "settings": {
+    "navigation": "导航",
+    "closeNavigation": "关闭导航",
     "title": "s-Aura 设置",
     "general": "总体设置",
     "rules": "规则",
@@ -165,8 +167,6 @@
     "enabledValue": "已开启",
     "disabledValue": "已关闭",
     "findSetting": "查找设置",
-    "gesturesTitle": "手势",
-    "gesturesHint": "画字符启动或切换应用，录制可校准个人写法",
     "findSettingPlaceholder": "搜索名称、说明或当前值（Ctrl+F）",
     "clearSettingSearch": "清除",
     "settingSearchCount": "找到 {{count}} 项设置，点击可定位",
@@ -230,6 +230,11 @@
     }
   },
   "onboarding": {
+    "back": "返回",
+    "stepProgress": "第 {{current}} 步，共 {{total}} 步",
+    "sceneHint": "栅栏展示示意，文件仍保留原位置。",
+    "previewEmpty": "暂无可预览的分类。",
+    "finishFailed": "设置未完成，请重试。",
     "welcomeTitle": "欢迎使用 s-Aura",
     "welcomeDesc": "轻量级桌面栅栏，帮你把桌面图标整理得井井有条。",
     "start": "开始接管桌面",

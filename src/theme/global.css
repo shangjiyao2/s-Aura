@@ -8,7 +8,7 @@
   --fence-opacity-solid: 0.55;
   --fence-bg: rgb(16 16 20 / var(--fence-opacity));
   --fence-bg-solid: rgb(16 16 20 / var(--fence-opacity-solid));
-  --fence-titlebar-bg: rgba(0, 0, 0, 0.18);
+  --fence-titlebar-bg: rgba(255, 255, 255, 0.03);
   --fence-border: rgba(255, 255, 255, 0.08);
   --fence-border-hover: rgba(255, 255, 255, 0.16);
   --fence-radius: 8px;
@@ -32,7 +32,7 @@
 [data-theme="light"] {
   --fence-bg: rgb(250 250 252 / var(--fence-opacity));
   --fence-bg-solid: rgb(250 250 252 / var(--fence-opacity-solid));
-  --fence-titlebar-bg: rgba(255, 255, 255, 0.25);
+  --fence-titlebar-bg: rgba(255, 255, 255, 0.06);
   --fence-border: rgba(0, 0, 0, 0.08);
   --fence-border-hover: rgba(0, 0, 0, 0.16);
   --text-primary: rgba(0, 0, 0, 0.85);

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { applyOrganization, previewOrganization, undoOrganization } from "@/ipc";
 import type { OrganizationOutcome, OrganizationPlan } from "@/ipc/types";
 import { organizationExcludedIds, organizationGroupKey, organizationItemLabel } from "./settingsSearch";
+import "./workspaces.css";
 
 interface Props {
   disabled: boolean;
@@ -79,12 +80,12 @@ export function OrganizationWorkspace({ disabled, revision }: Props) {
     }
   };
 
-  const itemList = (ids: string[]) => <details className="organization-items">
+  const itemList = (ids: string[]) => <details className="organization-items" open>
     <summary>{t("settings.organizationItems", { count: ids.length })}</summary>
     <ul>{ids.map((id) => <li key={id} title={id}>{organizationItemLabel(id)}</li>)}</ul>
   </details>;
 
-  return <section id="setting-organization" tabIndex={-1} className="settings-card organization-workspace">
+  return <section id="setting-organization" tabIndex={-1} className="settings-card organization-workspace deskbox-workspace" aria-busy={busy !== null}>
     <div className="card-heading">{t("settings.organizationTitle")}</div>
     <div className="card-body">
       <p className="card-description">{t("settings.organizationHint")}</p>
@@ -105,25 +106,34 @@ export function OrganizationWorkspace({ disabled, revision }: Props) {
         {outcome.canUndo && <small>{t("settings.organizationUndoHint")}</small>}
       </div>}
       {plan && <>
-        <p className="organization-summary">{t("settings.organizationSummary", { total: plan.total, changes: plan.changes })}</p>
         <p className="card-description">{t("settings.organizationSelectionHint")}</p>
-        <div className="organization-groups">
-          {plan.groups.map((group) => <article key={organizationGroupKey(group)} className="organization-group">
+        <div className="workspace-columns">
+        <div className="organization-groups workspace-targets">
+          {plan.groups.map((group) => <article key={organizationGroupKey(group)} className={"organization-group workspace-target-card" + (!includedGroups.has(organizationGroupKey(group)) ? " is-excluded" : "")}>
+            <div className="workspace-target-heading">
             <Checkbox disabled={disabled || busy !== null} checked={includedGroups.has(organizationGroupKey(group))} aria-label={t("settings.organizationIncludeGroup", { title: group.title })} onChange={(event) => {
               const included = event.target.checked;
               setIncludedGroups((current) => { const next = new Set(current); if (included) next.add(organizationGroupKey(group)); else next.delete(organizationGroupKey(group)); return next; });
               setConfirmed(false);
-            }}><strong>{group.title}</strong></Checkbox><small title={group.monitor}>{t("settings.organizationMonitor")}: {group.monitor}</small>
+            }}><strong title={group.title}>{group.title}</strong></Checkbox>
+            <small>{group.itemIds.length}</small>
+            </div>
+            <small className="workspace-monitor" title={group.monitor}>{t("settings.organizationMonitor")}: {group.monitor}</small>
             {itemList(group.itemIds)}
           </article>)}
-          {plan.unassigned.length > 0 && <article className="organization-group">
-            <strong>{t("settings.organizationStay")}</strong>{itemList(plan.unassigned)}
-          </article>}
+        </div>
+        <aside className="workspace-retained" aria-label={t("settings.organizationStay")}>
+          <div className="workspace-target-heading"><strong>{t("settings.organizationStay")}</strong><small>{plan.unassigned.length}</small></div>
+          {itemList(plan.unassigned)}
+        </aside>
         </div>
         {plan.changes === 0 && <p role="status">{t("settings.organizationNoChanges")}</p>}
+        <div className="workspace-footer">
+        <p className="organization-summary" role="status">{t("settings.organizationSummary", { total: plan.total, changes: plan.changes })}</p>
         <div className="organization-confirm">
           <Checkbox disabled={disabled || busy !== null || plan.changes === 0} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}>{t("settings.organizationConfirm")}</Checkbox>
           <Button type="primary" disabled={disabled || busy !== null || !confirmed || plan.changes === 0} loading={busy === "apply"} onClick={() => void run("apply")}>{t("settings.organizationApply")}</Button>
+        </div>
         </div>
       </>}
     </div>

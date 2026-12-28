@@ -418,9 +418,6 @@ pub async fn set_search_hotkey(
 ) -> Result<SearchHotkeyStatus, String> {
     authorize(&window)?;
     let parsed = parse_shortcut(&shortcut)?;
-    if app.try_state::<crate::gestures::GestureState>().is_some_and(|state| {
-        let config = state.config(); config.enabled && config.shortcut == parsed.shortcut
-    }) { return Err("全局搜索快捷键不能与已开启的手势快捷键相同".into()); }
     if app.state::<crate::search_preferences::SearchPreferencesState>()
         .snapshot().shortcuts.values().any(|value| value.eq_ignore_ascii_case(&parsed.shortcut)) {
         return Err("全局快捷键与搜索窗口内快捷键冲突，请选择其他组合".into());

@@ -52,10 +52,19 @@ function harness({ layout = documentLayout(), items = [], fingerprint = "P", aut
     removeEventListener(type, fn) { windowEvents.get(type)?.delete(fn); },
     matchMedia: () => ({ matches: false }),
   };
+  class HTMLElement {
+    constructor(onFocus = () => {}) { this.onFocus = onFocus; this.isConnected = true; this.style = {}; this.children = []; }
+    focus() { document.activeElement = this; this.onFocus(); }
+    contains(node) { return node === this || this.children.includes(node); }
+    querySelector() { return this.children[0]; }
+    getBoundingClientRect() { return { width: 150, height: 240 }; }
+  }
   const document = {
     getElementById: () => ({}), elementFromPoint: () => null, querySelector: () => null,
     documentElement: { dataset: {}, style: { setProperty() {} } },
   };
+  document.body = new HTMLElement();
+  document.activeElement = document.body;
   const react = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
     Fragment: "fragment", StrictMode: "strict", useCallback: (fn) => fn,
@@ -174,7 +183,7 @@ function harness({ layout = documentLayout(), items = [], fingerprint = "P", aut
       if (name === "@/stores/settingsStore") return { DEFAULT_SETTINGS: settings };
       if (name === "react") return react;
       if (name === "react-dom/client") return { createRoot: () => ({ render: (tree) => { renderedRoot = tree; } }) };
-      if (name === "react-i18next") return { useTranslation: () => ({ t: (key, options = {}) => [key, ...Object.values(options)].join(" ") }) };
+      if (name === "react-i18next") return { useTranslation: () => ({ t: (key, options = {}) => [key, ...Object.values(options)].join(" "), i18n: { language: "zh-CN" } }) };
       if (name === "@tauri-apps/api/webview") return { getCurrentWebview: () => ({ onDragDropEvent: (cb) => subscribe("drop", cb) }) };
       if (name.endsWith(".css")) return {};
       const target = name.startsWith("@/") ? path.join(root, "src", name.slice(2)) : path.resolve(path.dirname(file), name);
@@ -183,7 +192,7 @@ function harness({ layout = documentLayout(), items = [], fingerprint = "P", aut
       return load(target + extension);
     };
     vm.runInNewContext(compiled.get(file), {
-      module, exports: module.exports, require, window, document,
+      module, exports: module.exports, require, window, document, HTMLElement,
       setTimeout: window.setTimeout, clearTimeout: window.clearTimeout,
       requestAnimationFrame: () => {}, crypto: { randomUUID: () => fingerprint + "-uuid-" + ++uuid },
       console: { error() {}, warn() {}, log() {} },
@@ -225,7 +234,7 @@ function harness({ layout = documentLayout(), items = [], fingerprint = "P", aut
     for (const [id, timer] of [...timers]) { timers.delete(id); timer.fn(); }
   };
   const init = (m = monitor(fingerprint), rules = []) => store.getState().init(m, Object.values(icons.getState().items), rules);
-  return { database, controls, calls, store, icons, ui, seed, setItems, init, load, render, rerender, setup, emit, flushSaves, runTimers, events, get root() { return renderedRoot; } };
+  return { database, controls, calls, store, icons, ui, seed, setItems, init, load, render, rerender, setup, emit, flushSaves, runTimers, events, dom: { document, HTMLElement }, get root() { return renderedRoot; } };
 }
 function find(node, predicate) {
   if (Array.isArray(node)) { for (const child of node) { const found = find(child, predicate); if (found) return found; } }
@@ -246,6 +255,50 @@ function renameInput(h, id, draft) {
     { id, fenceId: target.id, iconSize: 48, onIconMouseDown() {}, onLaunch() {} }, [draft]);
   return find(rendered.tree, (node) => node.type === "input").props;
 }
+
+for (const outsideClick of [false, true]) test(`Fence menu: ${outsideClick ? "outside click keeps the newly focused selection" : "Escape restores the previous focused item"}`, () => {
+  const h = harness({ layout: documentLayout([fence("U", ["a", "b"])]), items: [item("a"), item("b")] });
+  h.seed();
+  const { document, HTMLElement } = h.dom;
+  const itemElement = (id) => {
+    const context = h.render(h.load("src/windows/fence/IconItem.tsx").IconItem, { id, fenceId: "U", iconSize: 48, onIconMouseDown() {}, onLaunch() {} });
+    return new HTMLElement(context.tree.props.onFocus);
+  };
+  const a = itemElement("a"), b = itemElement("b");
+  a.focus();
+  h.ui.getState().setMenu({ fenceId: "U", x: 1190, y: 790 });
+  const context = h.render(h.load("src/windows/fence/FenceCanvas.tsx").FenceCanvas, { iconSize: 48 });
+  const menu = find(context.tree, (node) => node.props?.role === "menu");
+  const element = new HTMLElement();
+  element.children.push(new HTMLElement());
+  menu.props.ref.current = element;
+  const cleanup = h.setup(context);
+  assert.equal(document.activeElement, element.children[0]);
+  assert.equal(element.style.left, "1046px");
+  assert.equal(element.style.top, "556px");
+  if (outsideClick) { b.focus(); h.ui.getState().setMenu(null); }
+  else menu.props.onKeyDown({ key: "Escape", preventDefault() {}, stopPropagation() {} });
+  cleanup.forEach((fn) => { if (typeof fn === "function") fn(); });
+  assert.equal(document.activeElement, outsideClick ? b : a);
+  assert.deepEqual(copy(h.ui.getState().selection.ids), [outsideClick ? "b" : "a"]);
+  assert.deepEqual(ids(h), ["a", "b"]);
+  assert.equal(h.calls.saves.length, 0, "focus must never persist a layout");
+  assert.equal(h.calls.launches.length, 0, "menu close must not launch an item");
+});
+
+test("Fence details: desktop seconds use the current language and preserve zero/unknown metadata", () => {
+  const file = { ...item("report.pdf"), modified: 1797955200, size: 0 };
+  const h = harness({ layout: documentLayout([fence("U", [file.id])]), items: [file] });
+  h.seed();
+  const context = h.render(h.load("src/windows/fence/IconItem.tsx").IconItem, { id: file.id, fenceId: "U", iconSize: 24, details: true, fenceWidth: 660, onIconMouseDown() {}, onLaunch() {} });
+  const expected = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(file.modified * 1000));
+  assert(find(context.tree, (node) => node.props?.children?.includes(expected)), "date uses seconds-to-milliseconds conversion and Chinese formatting");
+  assert(find(context.tree, (node) => node.props?.children?.includes("0 B")));
+  h.setItems([{ ...file, modified: null, size: null }]);
+  h.rerender(context);
+  assert(find(context.tree, (node) => node.props?.children?.includes("—")));
+  assert.equal(h.calls.saves.length, 0);
+});
 
 // FB-01: fresh authoritative ownership, local-state rebase and ordered async work.
 test("FB-01: desktop reconciliation leaves secondary ownership intact", async () => {

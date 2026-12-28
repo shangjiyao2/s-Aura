@@ -439,10 +439,10 @@ fn observe_desktop_move(px: i32, py: i32) {
 /// 双击桌面空白处 → 全局显隐栅栏（v0.3 P1-1）。
 fn on_desktop_lbutton(px: i32, py: i32) {
     use std::time::Instant;
-    // 仅当点击落在穿透区且下方是桌面窗口
+    // 按当前矩形判断空白区域；穿透样式缓存可能滞后，不能阻止隐藏后的恢复。
     let on_desktop = {
         let es = entries().lock();
-        es.iter().any(|e| !e.interactive && desktop_blank(e, px, py))
+        es.iter().any(|e| desktop_blank(e, px, py))
     } && is_desktop_under_point(px, py);
     let last = LAST_DESKTOP_CLICK.get_or_init(|| Mutex::new(None));
     if !on_desktop {

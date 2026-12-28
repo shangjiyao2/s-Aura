@@ -51,15 +51,14 @@ import { resolveFenceTitle } from "@/rules/engine";
 import { applyTheme, isDarkTheme, THEME_PRESETS, themeTokens } from "@/theme/presets";
 import "./settings.css";
 import {ShortcutInput} from "./ShortcutInput";
-import { GestureSettings } from "./GestureSettings";
 import {DEFAULT_SEARCH_SHORTCUTS, SEARCH_SHORTCUT_IDS} from "../search/searchShortcuts";
 import type {SearchShortcutBindings, SearchShortcutId} from "@/ipc/types";
 import { OrganizationWorkspace } from "./OrganizationWorkspace";
 import { PhysicalArchiveWorkspace } from "./PhysicalArchiveWorkspace";
 import { FencePreview } from "./FencePreview";
 import { filterSettingsEntries, SETTINGS_SEARCH_DEFINITIONS, type SettingsSearchEntry } from "./settingsSearch";
+import { isSettingsTab, settingsNavigationIndex, settingsNavigationMode, type SettingsTab } from "./settingsNavigation";
 
-type SettingsTab = "general" | "desktop" | "search" | "gestures" | "appearance" | "about";
 type DesktopTab = "behavior" | "rules" | "appearance";
 type IconName =
   | "sliders"
@@ -77,7 +76,6 @@ type IconName =
   | "download";
 
 const desktopHost = isTauri();
-const isSettingsTab = (value: string | null): value is SettingsTab => ["general", "desktop", "search", "gestures", "appearance", "about"].includes(value ?? "");
 
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -167,8 +165,16 @@ function SettingsApp() {
   });
   const [desktopTab, setDesktopTab] = useState<DesktopTab>("behavior");
   const [settingsQuery, setSettingsQuery] = useState("");
+  const [settingsLookupOpen, setSettingsLookupOpen] = useState(false);
   const [settingTarget, setSettingTarget] = useState<string | null>(null);
   const settingsSearchRef = useRef<HTMLInputElement>(null);
+  const settingsResultsRef = useRef<HTMLDivElement>(null);
+  const settingsNavRef = useRef<HTMLElement>(null);
+  const settingsContentRef = useRef<HTMLDivElement>(null);
+  const settingsToggleRef = useRef<HTMLButtonElement>(null);
+  const settingsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [navigationMode, setNavigationMode] = useState(() => settingsNavigationMode(window.innerWidth));
+  const [paneOpen, setPaneOpen] = useState(() => window.innerWidth >= 860);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchBusy, setSearchBusy] = useState(false);
@@ -262,16 +268,49 @@ function SettingsApp() {
   }, [settings.themePreset, settings.themeMode, settings.reducedMotion, systemDark]);
 
   useEffect(() => {
+    let previous = settingsNavigationMode(window.innerWidth);
+    const resize = () => {
+      const next = settingsNavigationMode(window.innerWidth);
+      if (previous === next) return;
+      previous = next;
+      setNavigationMode(next);
+      setPaneOpen(next === "expanded");
+    };
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (document.querySelector('.ant-modal-wrap:not([style*="display: none"]), [role="dialog"]')) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         settingsSearchRef.current?.focus();
         settingsSearchRef.current?.select();
+      } else if (event.key === "F6") {
+        event.preventDefault();
+        const focused = document.activeElement;
+        const current = settingsNavRef.current?.contains(focused) ? 1
+          : settingsContentRef.current?.contains(focused) ? 2 : 0;
+        const next = (current + (event.shiftKey ? 2 : 1)) % 3;
+        if (next === 0) settingsSearchRef.current?.focus();
+        else if (next === 1) {
+          if (settingsNavigationMode(window.innerWidth) === "minimal") setPaneOpen(true);
+          requestAnimationFrame(() => settingsNavRef.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus());
+        } else {
+          if (settingsNavigationMode(window.innerWidth) === "minimal") setPaneOpen(false);
+          settingsContentRef.current?.focus();
+        }
+      } else if (event.key === "Escape" && paneOpen && navigationMode !== "expanded") {
+        event.preventDefault();
+        setPaneOpen(false);
+        settingsToggleRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [navigationMode, paneOpen]);
 
   useEffect(() => {
     if (!settingTarget || !loaded) return;
@@ -365,7 +404,27 @@ function SettingsApp() {
     setActive(entry.section);
     if (entry.desktopSection) setDesktopTab(entry.desktopSection);
     setSettingsQuery("");
+    if (navigationMode === "minimal") setPaneOpen(false);
     requestAnimationFrame(() => setSettingTarget(entry.id));
+  };
+  const changePage = (tab: SettingsTab) => {
+    setSettingTarget(null);
+    setActive(tab);
+    setSettingsLookupOpen(false);
+    if (navigationMode === "minimal" || paneOpen && navigationMode === "compact") {
+      setPaneOpen(false);
+      requestAnimationFrame(() => settingsHeadingRef.current?.focus());
+    }
+  };
+  const navigateButtons = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+    const index = buttons.indexOf(event.target as HTMLButtonElement);
+    if (index < 0) return;
+    const next = settingsNavigationIndex(index, buttons.length, event.key);
+    if (next === null) return;
+    event.preventDefault();
+    buttons[next]?.focus();
   };
 
   const general = (
@@ -715,7 +774,7 @@ function SettingsApp() {
 
   const desktop = <div className="settings-stack desktop-settings">
     {featureNote(settings.desktopEnabled)}
-    <nav className="settings-subnav" aria-label={t("settings.desktop")}>
+    <nav className="settings-subnav" aria-label={t("settings.desktop")} onKeyDown={navigateButtons}>
       {(["behavior", "rules", "appearance"] as DesktopTab[]).map((tab) => <button key={tab} type="button" aria-pressed={desktopTab === tab} className={desktopTab === tab ? "is-active" : ""} onClick={() => setDesktopTab(tab)}>{t(tab === "behavior" ? "settings.arrangementSection" : tab === "rules" ? "settings.rules" : "settings.desktopAppearance")}</button>)}
     </nav>
     <ConfigProvider componentDisabled={!desktopHost || saving || !settings.desktopEnabled}>
@@ -954,12 +1013,6 @@ function SettingsApp() {
       hint: t("settings.searchHint"),
     },
     {
-      key: "gestures",
-      icon: "sparkle",
-      label: t("settings.gesturesTitle"),
-      hint: t("settings.gesturesHint"),
-    },
-    {
       key: "appearance",
       icon: "palette",
       label: t("settings.appearance"),
@@ -977,7 +1030,6 @@ function SettingsApp() {
     active === "general" ? general
       : active === "desktop" ? desktop
         : active === "search" ? search
-          : active === "gestures" ? <div id="setting-gestures" tabIndex={-1}><GestureSettings english={i18n.language.startsWith("en")} disabled={!desktopHost || !loaded || saving} desktopHost={desktopHost} /></div>
           : active === "appearance" ? appearance
             : about;
 
@@ -998,7 +1050,7 @@ function SettingsApp() {
           colorText: palette.text,
           colorTextSecondary: palette.muted,
           colorTextTertiary: palette.muted,
-          borderRadius: 8,
+          borderRadius: 6,
           controlHeight: 32,
           fontSize: 13,
           fontFamily:
@@ -1010,8 +1062,46 @@ function SettingsApp() {
         },
       }}
     >
-      <div className="settings-shell">
-        <aside className="settings-sidebar">
+      <div className="settings-shell" data-navigation={navigationMode} data-pane-open={paneOpen}>
+        <div className="settings-titlebar">
+          <button ref={settingsToggleRef} type="button" className="settings-pane-toggle" aria-label={t(paneOpen ? "settings.closeNavigation" : "settings.navigation")} aria-controls="settings-sidebar" aria-expanded={paneOpen} onClick={() => setPaneOpen((open) => !open)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg>
+          </button>
+          <span className="settings-window-title"><span aria-hidden="true">✦</span>{t("settings.title")}</span>
+          <div className="settings-search-host" onFocusCapture={() => setSettingsLookupOpen(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSettingsLookupOpen(false); }}>
+            <div className="settings-search-bar" role="search" aria-label={t("settings.findSetting")}>
+              <label className="settings-visually-hidden" htmlFor="settings-search">{t("settings.findSetting")}</label>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg>
+              <input ref={settingsSearchRef} id="settings-search" value={settingsQuery} placeholder={t("settings.findSettingPlaceholder")} onChange={(event) => setSettingsQuery(event.target.value)} onKeyDown={(event) => {
+                if (event.key === "Escape") { event.preventDefault(); setSettingsQuery(""); }
+                if (event.key === "ArrowDown" && settingMatches.length) { event.preventDefault(); settingsResultsRef.current?.querySelector<HTMLButtonElement>("button")?.focus(); }
+                if (event.key === "Enter" && settingMatches[0]) { event.preventDefault(); locateSetting(settingMatches[0]); }
+              }} aria-controls={settingsQuery.trim() && settingsLookupOpen ? "settings-search-results" : undefined} />
+              {settingsQuery && <button type="button" onClick={() => { setSettingsQuery(""); settingsSearchRef.current?.focus(); }}>{t("settings.clearSettingSearch")}</button>}
+            </div>
+            {settingsQuery.trim() && settingsLookupOpen && <div ref={settingsResultsRef} id="settings-search-results" className="settings-search-results" role="region" aria-label={t("settings.findSetting")} onKeyDown={(event) => {
+              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+              const index = buttons.indexOf(event.target as HTMLButtonElement);
+              if (event.key === "Escape") { event.preventDefault(); setSettingsQuery(""); settingsSearchRef.current?.focus(); }
+              else if (event.key === "ArrowUp" && index === 0) { event.preventDefault(); settingsSearchRef.current?.focus(); }
+              else if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+                event.preventDefault();
+                const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : Math.max(0, Math.min(buttons.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+                buttons[next]?.focus();
+              }
+            }}>
+              <p role="status">{t("settings.settingSearchCount", { count: settingMatches.length })}</p>
+              {settingMatches.length === 0 && <p>{t("settings.settingSearchEmpty")}</p>}
+              {settingMatches.map((entry) => <button key={entry.id} type="button" onClick={() => locateSetting(entry)}>
+                <strong>{entry.label}</strong><span>{t("settings." + entry.section)}{entry.desktopSection && " › " + t(entry.desktopSection === "behavior" ? "settings.arrangementSection" : entry.desktopSection === "rules" ? "settings.rules" : "settings.desktopAppearance")}</span>
+                {entry.current && <small>{t("settings.currentValue")}: {entry.current}</small>}
+              </button>)}
+            </div>}
+          </div>
+        </div>
+        <div className="settings-body">
+        {(navigationMode === "minimal" || navigationMode === "compact") && paneOpen && <button type="button" className="settings-pane-backdrop" tabIndex={-1} aria-label={t("settings.closeNavigation")} onClick={() => { setPaneOpen(false); settingsToggleRef.current?.focus(); }} />}
+        <aside id="settings-sidebar" className="settings-sidebar" hidden={navigationMode === "minimal" && !paneOpen}>
           <div className="settings-brand">
             <span className="settings-brand-mark">✦</span>
             <div>
@@ -1019,14 +1109,16 @@ function SettingsApp() {
               <span>{t("settings.title")}</span>
             </div>
           </div>
-          <nav className="settings-nav" aria-label={t("settings.title")}>
+          <nav ref={settingsNavRef} className="settings-nav" aria-label={t("settings.title")} onKeyDown={navigateButtons}>
             {navItems.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 className={active === item.key ? "is-active" : ""}
                 aria-current={active === item.key ? "page" : undefined}
-                onClick={() => setActive(item.key)}
+                aria-label={item.label}
+                title={item.label}
+                onClick={() => changePage(item.key)}
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
@@ -1041,24 +1133,13 @@ function SettingsApp() {
         </aside>
 
         <main className="settings-main">
-          <div className="settings-search-bar" role="search">
-            <label htmlFor="settings-search">{t("settings.findSetting")}</label>
-            <input ref={settingsSearchRef} id="settings-search" value={settingsQuery} placeholder={t("settings.findSettingPlaceholder")} onChange={(event) => setSettingsQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setSettingsQuery(""); }} aria-controls={settingsQuery.trim() ? "settings-search-results" : undefined} />
-            {settingsQuery && <button type="button" onClick={() => { setSettingsQuery(""); settingsSearchRef.current?.focus(); }}>{t("settings.clearSettingSearch")}</button>}
-          </div>
-          {settingsQuery.trim() && <div id="settings-search-results" className="settings-search-results" aria-label={t("settings.findSetting")}>
-            <p role="status">{t("settings.settingSearchCount", { count: settingMatches.length })}</p>
-            {settingMatches.length === 0 && <p>{t("settings.settingSearchEmpty")}</p>}
-            {settingMatches.map((entry) => <button key={entry.id} type="button" onClick={() => locateSetting(entry)}>
-              <strong>{entry.label}</strong><span>{entry.hint}</span>{entry.current && <small>{t("settings.currentValue")}: {entry.current}</small>}
-            </button>)}
-          </div>}
           <header className="settings-header">
-            <h1>{current.label}</h1>
+            <div className="settings-breadcrumb" aria-label={t("settings.title")}>{t("settings.title")}<span aria-hidden="true">›</span>{current.label}</div>
+            <h1 ref={settingsHeadingRef} tabIndex={-1}>{current.label}</h1>
             <p>{current.hint}</p>
             <span className="settings-save-status" role="status">{!desktopHost ? t("settings.browserPreview") : saving || searchBusy ? t("settings.saving") : t("settings.autoSaveHint")}</span>
           </header>
-          <div className="settings-scroll">
+          <div ref={settingsContentRef} className="settings-scroll" tabIndex={-1} aria-label={current.label}>
             <div className="settings-page" key={active}>
               {content}
             </div>
@@ -1068,6 +1149,7 @@ function SettingsApp() {
             </div>
           </div>
         </main>
+        </div>
       </div>
     </ConfigProvider>
   );

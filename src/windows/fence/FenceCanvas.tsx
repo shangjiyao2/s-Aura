@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import {
@@ -379,6 +379,7 @@ export function FenceCanvas({ iconSize }: Props) {
         st.clearSelection();
         return;
       }
+      if (st.menu || (e.target instanceof HTMLElement && e.target.closest("input, textarea, button"))) return;
       const { fenceId, ids } = st.selection;
       if (!fenceId || !ids.length) return;
       if (e.key === "Delete") {
@@ -408,6 +409,22 @@ export function FenceCanvas({ iconSize }: Props) {
   // ---------- 栅栏管理菜单动作 ----------
   const menu = ui.menu;
   const menuFence = menu ? fences.find((f) => f.id === menu.fenceId) : null;
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const previous = document.activeElement;
+    const node = menuRef.current;
+    if (!node) return;
+    const bounds = node.getBoundingClientRect();
+    node.style.left = `${Math.max(4, Math.min(menu.x, window.innerWidth - bounds.width - 4))}px`;
+    node.style.top = `${Math.max(4, Math.min(menu.y, window.innerHeight - bounds.height - 4))}px`;
+    node.querySelector<HTMLButtonElement>("button")?.focus();
+    return () => {
+      const focused = document.activeElement;
+      if ((focused === document.body || node.contains(focused)) && previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
+  }, [menu]);
   const closeMenu = () => ui.setMenu(null);
   const doDeleteFence = () => {
     if (!menuFence) return;
@@ -496,11 +513,23 @@ export function FenceCanvas({ iconSize }: Props) {
 
       {menu && menuFence && (
         <div
+          ref={menuRef}
           className="ctx-menu"
+          role="menu" aria-label={menuFence.title}
           style={{ left: menu.x, top: menu.y }}
           onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); closeMenu(); return; }
+            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+            e.preventDefault();
+            const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+            const index = items.indexOf(document.activeElement as HTMLButtonElement);
+            const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+            items[next]?.focus();
+          }}
         >
-          <div
+          <button type="button" role="menuitem"
             className="item"
             onClick={() => {
               ui.setRenamingFence(menuFence.id);
@@ -508,8 +537,8 @@ export function FenceCanvas({ iconSize }: Props) {
             }}
           >
             {t("fence.rename")}
-          </div>
-          <div
+          </button>
+          <button type="button" role="menuitem"
             className="item"
             onClick={() => {
               useLayoutStore.getState().toggleCollapse(menuFence.id);
@@ -517,15 +546,15 @@ export function FenceCanvas({ iconSize }: Props) {
             }}
           >
             {menuFence.collapsed ? t("fence.expand") : t("fence.collapse")}
-          </div>
-          <div className="sep" />
-          <div className="item" onClick={() => {
+          </button>
+          <div className="sep" role="separator" />
+          <button type="button" role="menuitemradio" aria-checked={menuFence.viewMode === "icons" || !menuFence.viewMode} className={"item" + (menuFence.viewMode === "icons" || !menuFence.viewMode ? " is-current" : "")} onClick={() => {
             useLayoutStore.getState().setViewMode(menuFence.id, "icons"); closeMenu();
-          }}>{t("fence.icons")}</div>
-          <div className="item" onClick={() => {
+          }}>{t("fence.icons")}</button>
+          <button type="button" role="menuitemradio" aria-checked={menuFence.viewMode === "details" || menuFence.viewMode === "tiles"} className={"item" + (menuFence.viewMode === "details" || menuFence.viewMode === "tiles" ? " is-current" : "")} onClick={() => {
             useLayoutStore.getState().setViewMode(menuFence.id, "details"); closeMenu();
-          }}>{t("fence.details")}</div>
-          <div
+          }}>{t("fence.details")}</button>
+          <button type="button" role="menuitem"
             className="item"
             onClick={() => {
               const nid = useLayoutStore.getState().createFence({
@@ -539,16 +568,16 @@ export function FenceCanvas({ iconSize }: Props) {
             }}
           >
             {t("fence.createHere")}
-          </div>
-          <div className="sep" />
-          <div className="item" onClick={doDeleteFence}>
+          </button>
+          <div className="sep" role="separator" />
+          <button type="button" role="menuitem" className="item is-danger" onClick={doDeleteFence}>
             {t("fence.delete")}
-          </div>
+          </button>
         </div>
       )}
 
       {ui.toast && (
-        <div className="toast">
+        <div className="toast" role="status" aria-live="polite">
           <span>{ui.toast.msg}</span>
           {ui.toast.onUndo && (
             <button onClick={ui.toast.onUndo}>{ui.toast.undoLabel}</button>

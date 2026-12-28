@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 static OPEN_LOCK: Mutex<()> = Mutex::new(());
 
 fn validate_section(section: &str) -> Result<(), String> {
-    if matches!(section, "general" | "desktop" | "search" | "gestures" | "appearance" | "about") {
+    if matches!(section, "general" | "desktop" | "search" | "appearance" | "about") {
         Ok(())
     } else {
         Err("不支持的设置页面".into())

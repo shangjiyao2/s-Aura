@@ -29,7 +29,7 @@ use windows::Win32::Graphics::Gdi::{
     DeleteDC, DeleteObject, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER,
     BLENDFUNCTION, HBITMAP, HDC, HGDIOBJ,
 };
-use windows::Win32::UI::WindowsAndMessaging::{UpdateLayeredWindow, ULW_ALPHA};
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, UpdateLayeredWindow, ULW_ALPHA};
 
 use super::{IconRaw, SceneStyle};
 
@@ -57,11 +57,13 @@ pub fn title_layout(rect: Rect, portal: bool, badge: bool) -> TitleLayout {
     let (x, y, width, _) = rect;
     let width = width.max(0.0);
     let more = (x + (width - 26.0).max(0.0), y + 3.0, 22.0_f32.min(width), 22.0);
-    let collapse = (width >= 260.0).then_some((x + width - 52.0, y + 3.0, 22.0, 22.0));
+    let collapse = (width >= 2.0 * 22.0 + 2.0 + 3.0 * 12.0 + 26.0)
+        .then_some((x + width - 52.0, y + 3.0, 22.0, 22.0));
     let actions = if collapse.is_some() { 56.0 } else { 30.0 };
     let badge = (badge && width >= 230.0).then_some((x + width - actions - 42.0, y + 6.0, 36.0, 16.0));
-    let inset = (actions + if badge.is_some() { 42.0 } else { 0.0 }).max(if portal { 30.0 } else { 10.0 });
-    let title = (x + inset.min(width / 2.0), y, (width - inset * 2.0).max(0.0), TITLEBAR_H);
+    let left: f32 = if portal || width >= 120.0 { 32.0 } else { 10.0 };
+    let right = actions + if badge.is_some() { 42.0 } else { 0.0 };
+    let title = (x + left.min(width), y, (width - left - right).max(0.0), TITLEBAR_H);
     TitleLayout { title, more, collapse, badge }
 }
 
@@ -71,6 +73,10 @@ pub fn title_action_at(rect: Rect, portal: bool, badge: bool, x: f32, y: f32) ->
     if contains(layout.more) { Some(TitleAction::More) }
     else if layout.collapse.is_some_and(contains) { Some(TitleAction::Collapse) }
     else { None }
+}
+
+fn detail_columns(width: f32) -> (bool, bool, bool) {
+    (width >= 420.0, width >= 520.0, width >= 620.0)
 }
 
 /// 单元格尺寸随图标档位（32/48/64）缩放。
@@ -326,7 +332,7 @@ impl Renderer {
 
             let title_fmt = self.text_format(12.0, true, false, false)?;
             let fence_title_fmt = self.text_format(12.0, true, false, false)?;
-            fence_title_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)
+            fence_title_fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING)
                 .map_err(|e| e.to_string())?;
             let label_fmt = self.text_format(11.0, false, true, true)?;
             let tile_fmt = self.text_format(11.0, false, false, false)?;
@@ -409,6 +415,11 @@ impl Renderer {
         surface.retain_bitmaps(&visible_icons);
         unsafe {
             let t = surface.target.clone();
+            let mut cursor = POINT::default();
+            let cursor = GetCursorPos(&mut cursor).ok().map(|_| (
+                (cursor.x - view.win_pos.0) as f32 / view.scale,
+                (cursor.y - view.win_pos.1) as f32 / view.scale,
+            ));
             let (bg, text, border, titlebar, hover, sel, sel_border) = palette(view.style);
             t.BeginDraw();
             t.Clear(Some(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }));
@@ -496,6 +507,13 @@ impl Renderer {
                     };
                     let body_rr = D2D1_ROUNDED_RECT { rect: body_r, radiusX: 2.0, radiusY: 2.0 };
                     t.FillRoundedRectangle(&body_rr, &text_b);
+                } else if fw >= 120.0 {
+                    let icon = D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F { left: fx + 10.0, top: fy + 7.0, right: fx + 23.0, bottom: fy + 20.0 },
+                        radiusX: 2.5, radiusY: 2.5,
+                    };
+                    t.DrawRoundedRectangle(&icon, &secondary_b, 1.2, None);
+                    t.FillRectangle(&D2D_RECT_F { left: fx + 10.0, top: fy + 11.0, right: fx + 23.0, bottom: fy + 12.0 }, &secondary_b);
                 }
                 let title_w: Vec<u16> = fence.title.encode_utf16().collect();
                 let title_layout = title_layout(fence.rect, fence.portal, fence.badge.is_some());
@@ -518,10 +536,13 @@ impl Renderer {
                     };
                     t.FillRectangle(&dot, &text_b);
                 }
-                if let Some(collapse) = title_layout.collapse {
-                    let glyph: Vec<u16> = if fence.collapsed { "⌄" } else { "⌃" }.encode_utf16().collect();
-                    t.DrawText(&glyph, &surface.fence_title_fmt, &d2d_rect(collapse), &text_b,
-                        D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                let hovered = cursor.is_some_and(|(x, y)| x >= fx && x < fx + fw && y >= fy && y < fy + fh);
+                if hovered || fence.items.iter().any(|item| item.focused) {
+                    if let Some(collapse) = title_layout.collapse {
+                        let glyph: Vec<u16> = if fence.collapsed { "⌄" } else { "⌃" }.encode_utf16().collect();
+                        t.DrawText(&glyph, &surface.label_fmt, &d2d_rect(collapse), &text_b,
+                            D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                    }
                 }
                 // v1.2 截断角标（"500+"）
                 if let (Some(badge), Some(badge_rect)) = (fence.badge, title_layout.badge) {
@@ -636,10 +657,13 @@ impl Renderer {
                     }
                     let name_w: Vec<u16> = item.name.encode_utf16().collect();
                     if m.tiles {
+                        let (show_date, show_type, show_size) = if m.details { detail_columns(fw) } else { (false, false, false) };
+                        let reserved = if show_date { 86.0 } else { 0.0 }
+                            + if show_type { 62.0 } else { 0.0 } + if show_size { 62.0 } else { 0.0 };
                         let label = D2D_RECT_F {
                             left: cx + 8.0 + m.icon + 8.0,
                             top: cy,
-                            right: cx + m.cw - 6.0,
+                            right: cx + m.cw - 6.0 - reserved,
                             bottom: if m.details { cy + 25.0 } else { cy + m.ch - 4.0 },
                         };
                         t.DrawText(
@@ -651,11 +675,25 @@ impl Renderer {
                             DWRITE_MEASURING_MODE_NATURAL,
                         );
                         if m.details {
-                            let detail = detail_text(item.kind, item.ext, item.size, item.modified);
+                            let detail = if show_date {
+                                if item.kind == "folder" { String::new() } else { item.ext.to_uppercase() }
+                            } else { detail_text(item.kind, item.ext, item.size, item.modified) };
                             let detail_w: Vec<u16> = detail.encode_utf16().collect();
                             let detail_rect = D2D_RECT_F { left: label.left, top: cy + 23.0, right: label.right, bottom: cy + m.ch - 4.0 };
                             t.DrawText(&detail_w, &surface.tile_fmt, &detail_rect, &secondary_b,
                                 D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                            let mut left = label.right + 8.0;
+                            for (show, value, width) in [
+                                (show_date, format_modified(item.modified), 86.0),
+                                (show_type, item.ext.to_uppercase(), 62.0),
+                                (show_size, if item.kind == "folder" { "—".into() } else { format_file_size(item.size) }, 62.0),
+                            ] {
+                                if !show { continue; }
+                                let column = D2D_RECT_F { left, top: cy, right: left + width - 8.0, bottom: cy + m.ch - 4.0 };
+                                t.DrawText(&value.encode_utf16().collect::<Vec<_>>(), &surface.tile_fmt, &column, &secondary_b,
+                                    D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                                left += width;
+                            }
                         }
                     } else {
                         let label = D2D_RECT_F {
@@ -846,7 +884,7 @@ fn palette(
             rgba(16, 16, 20, a),
             rgba(255, 255, 255, 0.85),
             rgba(255, 255, 255, 0.08),
-            rgba(0, 0, 0, 0.18),
+            rgba(255, 255, 255, 0.03),
             rgba(255, 255, 255, 0.08),
             rgba(255, 255, 255, 0.14),
             rgba(255, 255, 255, 0.35),
@@ -856,7 +894,7 @@ fn palette(
             rgba(250, 250, 252, a),
             rgba(0, 0, 0, 0.85),
             rgba(0, 0, 0, 0.08),
-            rgba(255, 255, 255, 0.25),
+            rgba(255, 255, 255, 0.06),
             rgba(0, 0, 0, 0.06),
             rgba(0, 0, 0, 0.1),
             rgba(0, 0, 0, 0.3),
@@ -912,11 +950,11 @@ mod layout_tests {
 
     #[test]
     fn narrow_title_keeps_more_and_does_not_reserve_hidden_actions_or_badge() {
-        let layout = title_layout((0.0, 0.0, 160.0, 120.0), true, true);
-        assert_eq!(layout.title, (30.0, 0.0, 100.0, TITLEBAR_H));
+        let layout = title_layout((0.0, 0.0, 100.0, 120.0), true, true);
+        assert_eq!(layout.title, (32.0, 0.0, 38.0, TITLEBAR_H));
         assert!(layout.collapse.is_none() && layout.badge.is_none());
-        assert_eq!(title_action_at((0.0, 0.0, 160.0, 120.0), true, true, 145.0, 14.0), Some(TitleAction::More));
-        assert_eq!(title_action_at((0.0, 0.0, 160.0, 120.0), true, true, 80.0, 14.0), None);
+        assert_eq!(title_action_at((0.0, 0.0, 100.0, 120.0), true, true, 85.0, 14.0), Some(TitleAction::More));
+        assert_eq!(title_action_at((0.0, 0.0, 100.0, 120.0), true, true, 50.0, 14.0), None);
     }
 
     #[test]
@@ -927,6 +965,22 @@ mod layout_tests {
         assert!(right <= layout.badge.unwrap().0);
         assert_eq!(title_action_at(rect, true, true, 290.0, 34.0), Some(TitleAction::Collapse));
         assert_eq!(title_action_at(rect, true, true, 317.0, 34.0), Some(TitleAction::More));
+    }
+
+    #[test]
+    fn fluent_titles_reserve_identity_and_actions_without_squeezing_both_sides() {
+        for width in [16.0, 80.0, 100.0, 160.0, 230.0, 320.0, 640.0] {
+            let layout = title_layout((10.0, 20.0, width, 200.0), false, true);
+            assert!(layout.title.2 >= 0.0);
+            if layout.title.2 > 0.0 {
+                assert!(layout.title.0 + layout.title.2 <= layout.badge.unwrap_or(layout.collapse.unwrap_or(layout.more)).0);
+            }
+        }
+        assert_eq!(title_layout((0.0, 0.0, 320.0, 200.0), false, false).title, (32.0, 0.0, 232.0, TITLEBAR_H));
+        assert_eq!(detail_columns(419.0), (false, false, false));
+        assert_eq!(detail_columns(420.0), (true, false, false));
+        assert_eq!(detail_columns(520.0), (true, true, false));
+        assert_eq!(detail_columns(620.0), (true, true, true));
     }
 
     #[test]

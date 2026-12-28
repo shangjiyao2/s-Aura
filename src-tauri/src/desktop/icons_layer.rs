@@ -108,7 +108,13 @@ pub(crate) fn show_native(mut holes: Vec<ScreenRect>) -> Result<(), String> {
     holes.sort_unstable(); holes.dedup();
     let mut state = native_clip().lock();
     if STOPPING.load(Ordering::SeqCst) { return Ok(()); }
-    if state.as_ref().is_some_and(|clip| clip.applied && clip.hwnd == hwnd.0 as isize && clip.bounds == bounds && clip.holes == holes) { return Ok(()); }
+    if state.as_ref().is_some_and(|clip| clip.applied && clip.hwnd == hwnd.0 as isize && clip.bounds == bounds && clip.holes == holes) {
+        // 裁剪未变化不代表 Explorer 仍可见；显隐必须独立确认。
+        drop(state);
+        set_icons_visible(true)?;
+        ACTIVE.store(true, Ordering::SeqCst);
+        return Ok(());
+    }
     if state.as_ref().is_some_and(|clip| clip.hwnd != hwnd.0 as isize) {
         restore_clip(state.take());
     }

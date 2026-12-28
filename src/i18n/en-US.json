@@ -27,6 +27,8 @@
     "quit": "Quit"
   },
   "settings": {
+    "navigation": "Navigation",
+    "closeNavigation": "Close navigation",
     "title": "s-Aura Settings",
     "general": "General",
     "rules": "Rules",
@@ -165,8 +167,6 @@
     "enabledValue": "Enabled",
     "disabledValue": "Disabled",
     "findSetting": "Find a setting",
-    "gesturesTitle": "Gestures",
-    "gesturesHint": "Draw a character to launch or switch apps; record to calibrate",
     "findSettingPlaceholder": "Search names, descriptions or current values (Ctrl+F)",
     "clearSettingSearch": "Clear",
     "settingSearchCount": "{{count}} matching settings; select one to locate it",
@@ -230,6 +230,11 @@
     }
   },
   "onboarding": {
+    "back": "Back",
+    "stepProgress": "Step {{current}} of {{total}}",
+    "sceneHint": "Fence display preview. Files keep their original locations.",
+    "previewEmpty": "No categories to preview.",
+    "finishFailed": "Setup did not finish. Please try again.",
     "welcomeTitle": "Welcome to s-Aura",
     "welcomeDesc": "A lightweight desktop fence that keeps your desktop icons organized.",
     "start": "Take over my desktop",

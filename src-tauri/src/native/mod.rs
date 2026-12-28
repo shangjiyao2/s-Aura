@@ -13,6 +13,7 @@ mod model;
 pub mod organization;
 mod render;
 mod gdi;
+mod visibility;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -52,6 +53,7 @@ use crate::desktop::click_through;
 use crate::shell::ShellHandle;
 use model::Model;
 use render::{Renderer, Surface};
+use visibility::{DesktopMode, Visibility};
 
 const REQUIRED_EX: isize = WS_EX_LAYERED.0 as isize | WS_EX_TOOLWINDOW.0 as isize;
 const WM_APP_WAKE: u32 = WM_APP + 1;
@@ -148,7 +150,7 @@ pub enum NativeEvent {
     Monitors,
     TopologyReady{generation:u64,result:Result<Vec<crate::config::topology::Screen>,String>},
     /// 全局显隐（托盘/双击桌面）
-    Visible(bool),
+    ToggleVisibility { restore_icons: bool },
     /// v1.1 检查更新：发现新版本的原生 Toast 提醒
     UpdateToast { msg: String, action: String, url: String },
     /// v1.2 watcher：传送门目标文件夹内容变化
@@ -444,7 +446,7 @@ struct Ui {
     collapse_anim: HashMap<String, (Instant, f32, f32)>,
     /// fence_id → (背板 hwnd, 上次物理矩形)
     blurs: HashMap<String, (isize, (i32, i32, i32, i32))>,
-    visible: bool,
+    visibility: Visibility,
     desktop_enabled: bool,
     /// v1.1 贴边收纳：功能开关（settings.edge_dock）
     edge_dock: bool,
@@ -653,7 +655,7 @@ fn ui_thread(
             fly_in: HashMap::new(),
             collapse_anim: HashMap::new(),
             blurs: HashMap::new(),
-            visible: true,
+            visibility: Visibility::default(),
             desktop_enabled: settings.desktop_enabled,
             edge_dock: settings.edge_dock,
             dock_drawer_default: settings.dock_style == "drawer",
@@ -818,7 +820,7 @@ impl Ui {
     }
 
     fn should_show_windows(&self) -> bool {
-        self.desktop_enabled && self.visible && (self.model.auto_arrange || !self.onboarded || self.desktop_ready())
+        self.desktop_enabled && self.visibility.visible && (self.model.auto_arrange || !self.onboarded || self.desktop_ready())
     }
 
     fn sync_desktop_takeover(&mut self) {
@@ -826,7 +828,7 @@ impl Ui {
             crate::desktop::icons_layer::show();
         } else if !self.onboarded { return; }
         let show = self.should_show_windows();
-        if !show && self.visible {
+        if !show && self.visibility.visible {
             self.interaction = Interaction::None;
             self.selection.clear(); self.sel_fence = None;
             unsafe { let _ = ReleaseCapture(); }
@@ -839,9 +841,9 @@ impl Ui {
         }}
         for (blur, _) in self.blurs.values() { blur::set_visible(*blur, show); }
         if !show { self.update_regions(); }
-        if !self.desktop_enabled || !self.visible { return; }
-        if show {
-            if !self.model.auto_arrange {
+        if !self.desktop_enabled { return; }
+        match self.visibility.desktop_mode(self.desktop_enabled, self.onboarded, self.model.auto_arrange, self.desktop_ready()) {
+            DesktopMode::Native => {
                 let mut holes = Vec::new();
                 for win in &self.windows {
                     let cells = free_desktop::cells(&self.desktop, &self.items, |id| !self.model.is_assigned(id),
@@ -859,10 +861,15 @@ impl Ui {
                     tracing::warn!(%error, "original desktop visibility failed");
                     crate::desktop::icons_layer::show();
                 }
-            } else if crate::desktop::icons_layer::is_native() || !crate::desktop::icons_layer::is_active() {
-                if let Err(error) = crate::desktop::icons_layer::hide() { tracing::warn!(%error, "desktop takeover failed"); }
             }
-        } else { crate::desktop::icons_layer::show(); }
+            DesktopMode::Takeover | DesktopMode::Hidden => {
+                if crate::desktop::icons_layer::is_native() || !crate::desktop::icons_layer::is_active() {
+                    if let Err(error) = crate::desktop::icons_layer::hide() { tracing::warn!(%error, "desktop takeover failed"); }
+                }
+            }
+            DesktopMode::Original => crate::desktop::icons_layer::show(),
+            DesktopMode::Unchanged => {}
+        }
     }
 
     fn win_by_hwnd(&self, hwnd: isize) -> Option<&WinCtx> {
@@ -893,13 +900,13 @@ impl Ui {
     /// 所有文件操作在提交前按来源栏校验，不能仅从全局 ID 表认领旧选区。
     fn selection_items_for(&self, fence_id: Option<&str>, ids: &[String]) -> Vec<&DesktopItem> {
         if fence_id == Some(free_desktop::SOURCE) {
-            if !self.visible || self.model.auto_arrange || !self.onboarded { return Vec::new(); }
+            if !self.visibility.visible || self.model.auto_arrange || !self.onboarded { return Vec::new(); }
             return ids.iter().filter(|id| !self.model.is_assigned(id)
                 && free_desktop::position(&self.desktop, id).is_some()).filter_map(|id| self.items.get(id)).collect();
         }
         let fence = fence_id.and_then(|id| self.model.monitors.values()
             .flat_map(|fs| fs.iter()).find(|f| f.id == id));
-        let active = self.visible && fence.map(|f| !self.is_dock_hidden(f)).unwrap_or(false);
+        let active = self.visibility.visible && fence.map(|f| !self.is_dock_hidden(f)).unwrap_or(false);
         interaction::selection_items(
             fence, fence_id, ids, &self.items,
             fence.and_then(|f| self.portal.get(&f.id)).map(PortalState::visible_items),
@@ -982,7 +989,7 @@ impl Ui {
 
     fn is_blank_drop_point_excluding(&self, hwnd: isize, lx: f32, ly: f32, exclude: &[String]) -> bool {
         let Some(win) = self.win_by_hwnd(hwnd) else { return false };
-        if !self.visible { return false; }
+        if !self.visibility.visible { return false; }
         let mut occupied: Vec<interaction::Rect> = self.model.monitors.get(&win.spec.fingerprint)
             .into_iter().flatten().map(|f| self.display_geometry(f).0).collect();
         if self.toast.is_some() { occupied.push(self.toast_rects(win).0); }
@@ -1176,7 +1183,7 @@ impl Ui {
     }
 
     fn redraw(&mut self, hwnd: isize) {
-        if !self.desktop_enabled { return; }
+        if !self.desktop_enabled || !self.visibility.visible { return; }
         self.fetch_missing_icons();
         let Some(win) = self.windows.iter().find(|w| w.hwnd == hwnd) else { return };
         let mut fences = self
@@ -1490,10 +1497,14 @@ impl Ui {
 
     fn update_regions(&self) {
         if !self.should_show_windows() {
+            let original_icons_visible = self.visibility.desktop_mode(self.desktop_enabled, self.onboarded,
+                self.model.auto_arrange, self.desktop_ready()) == DesktopMode::Original;
             for win in &self.windows {
-                // 隐藏栅栏后原桌面全部可见，图标双击仍不能触发空白显隐。
-                let cells = free_desktop::cells(&self.desktop, &self.items, |_| false,
-                    (win.spec.x, win.spec.y, win.spec.w, win.spec.h), win.spec.scale);
+                // 只排除仍可见的原桌面图标；纯净隐藏后旧图标位置也应能双击恢复。
+                let cells = if original_icons_visible {
+                    free_desktop::cells(&self.desktop, &self.items, |_| false,
+                        (win.spec.x, win.spec.y, win.spec.w, win.spec.h), win.spec.scale)
+                } else { Vec::new() };
                 click_through::update_native_icon_regions(&win.spec.label, cells.into_iter()
                     .map(|cell| click_through::Rect { x: cell.rect.0 as f64, y: cell.rect.1 as f64,
                         w: cell.rect.2 as f64, h: cell.rect.3 as f64 }).collect());
@@ -1695,7 +1706,7 @@ impl Ui {
     /// （落入传送门 = 真实移/复制文件入目标文件夹）。返回 (fence_id, is_portal)。
     fn ext_drop_target(&self, hwnd: isize, lx: f32, ly: f32) -> Option<(String, bool)> {
         let win = self.win_by_hwnd(hwnd)?;
-        if !self.visible || (self.toast.is_some() && point_in(lx, ly, self.toast_rects(win).0)) {
+        if !self.visibility.visible || (self.toast.is_some() && point_in(lx, ly, self.toast_rects(win).0)) {
             return None;
         }
         let fences = self.model.monitors.get(&win.spec.fingerprint)?;
@@ -1720,8 +1731,10 @@ impl Ui {
     }
 
     fn fetch_missing_icons(&mut self) {
+        // 临时隐藏不是离开可视区；保留有界缓存与请求，恢复时直接复用。
+        if !self.visibility.visible { return; }
         let mut needed = Vec::new();
-        if self.visible && self.desktop_enabled {
+        if self.desktop_enabled {
             for window in &self.windows {
                 if let Some(fences) = self.model.monitors.get(&window.spec.fingerprint) {
                     for fence in fences {
@@ -1747,6 +1760,7 @@ impl Ui {
         self.icon_versions.retain(|id,_|self.icons.contains_key(id));
         for surface in self.surfaces.values_mut() { surface.retain_bitmaps(&keep); }
         let now=Instant::now();
+        let mut retry_ms = None::<u32>;
         for (id,(version,size)) in wanted {
             if self.icon_versions.get(&id)==Some(&(version.clone(),size)) { self.icon_touched.insert(id,now); continue; }
             if self.icons.remove(&id).is_some() {
@@ -1754,12 +1768,23 @@ impl Ui {
             }
             if self.icon_pending.get(&id)==Some(&(version.clone(),self.icon_epoch,size)) { continue; }
             let failure_key=format!("{id}|{version}|{size}");
-            if self.icon_failures.get(&failure_key).is_some_and(|(at,count)|*count>=2 || at.elapsed()<std::time::Duration::from_secs(1)) {continue;}
+            if let Some((at, count)) = self.icon_failures.get(&failure_key) {
+                let cooldown = std::time::Duration::from_secs(1u64 << count.saturating_sub(1).min(5));
+                if let Some(remaining) = cooldown.checked_sub(at.elapsed()) {
+                    let wait = remaining.as_millis().clamp(50, u32::MAX as u128) as u32;
+                    retry_ms = Some(retry_ms.map(|old| old.min(wait)).unwrap_or(wait));
+                    continue;
+                }
+            }
             if self.icon_pending.len()>=64 {break;}
             if self.icon_pipeline.submit(icon_pipeline::IconRequest {id:id.clone(),version:version.clone(),size,epoch:self.icon_epoch,submitted:now}) {
                 self.icon_pending.insert(id,(version,self.icon_epoch,size));
             }
         }
+        // 可视图标冷却后自动恢复；重绘本身不能让重试永久失去唤醒。
+        if let (Some(wait), Some(win)) = (retry_ms, self.windows.first()) { unsafe {
+            SetTimer(Some(HWND(win.hwnd as *mut _)), TIMER_ICONS, wait, None);
+        }}
     }
 
     fn accept_icon(&mut self, completion:icon_pipeline::IconCompletion) {
@@ -1771,18 +1796,31 @@ impl Ui {
         match completion.result {
             Ok(icon)=>{
                 if icon.bgra.len()>icon_pipeline::RAW_BYTE_LIMIT {return;}
+                let key = format!("{}|{}|{}", request.id, request.version, request.size);
+                if self.icon_failures.remove(&key).is_some() {
+                    tracing::info!(id=%request.id, "icon extraction recovered");
+                }
                 self.icon_versions.insert(request.id.clone(),(request.version,request.size));
                 self.icon_touched.insert(request.id.clone(),Instant::now());
                 for surface in self.surfaces.values_mut() {Renderer::invalidate_bitmaps(surface,&[request.id.clone()]);}
                 self.icons.insert(request.id,icon);
+                // 隐藏期间也会收到在途结果，仍须遵守 raw 缓存硬预算。
+                let keep = self.icon_wanted.keys().cloned().collect();
+                icon_pipeline::trim_raw(&mut self.icons, &mut self.icon_touched, &keep);
+                self.icon_versions.retain(|id, _| self.icons.contains_key(id));
             }
             Err(error)=>{
-                tracing::debug!(id=%request.id,%error,"icon unavailable");
                 let key=format!("{}|{}|{}",request.id,request.version,request.size);
-                let count=self.icon_failures.get(&key).map(|(_,n)|n+1).unwrap_or(1);
+                let count=self.icon_failures.get(&key).map(|(_,n)|n.saturating_add(1)).unwrap_or(1);
+                if count.is_power_of_two() {
+                    tracing::warn!(id=%request.id, size=request.size, attempt=count, elapsed_ms=request.submitted.elapsed().as_millis(), %error, "icon extraction deferred");
+                }
                 if self.icon_failures.len()>=512 {self.icon_failures.clear();}
                 self.icon_failures.insert(key,(Instant::now(),count));
-                if count<2 { if let Some(win)=self.windows.first() {unsafe {SetTimer(Some(HWND(win.hwnd as *mut _)),TIMER_ICONS,1100,None);}} }
+                if self.visibility.visible { if let Some(win)=self.windows.first() {unsafe {
+                    let wait = (1u32 << count.saturating_sub(1).min(5)) * 1000;
+                    SetTimer(Some(HWND(win.hwnd as *mut _)), TIMER_ICONS, wait, None);
+                }} }
             }
         }
     }
@@ -1871,7 +1909,7 @@ impl Ui {
                         self.update_regions();
                         continue;
                     }
-                    if !was_desktop_enabled { self.visible = true; let _ = self.rebuild(); }
+                    if !was_desktop_enabled { self.visibility = Visibility::default(); let _ = self.rebuild(); }
                     self.rules = self.app.state::<ConfigState>().rules.lock().clone();
                     self.onboarded = s.onboarded;
                     self.style = SceneStyle {
@@ -1966,24 +2004,9 @@ impl Ui {
                         }
                     }
                 }
-                NativeEvent::Visible(v) => {
-                    self.visible = v;
-                    let show = self.should_show_windows();
-                    for w in &self.windows {
-                        unsafe {
-                            let _ = ShowWindow(
-                                HWND(w.hwnd as *mut _),
-                                if show {
-                                    SW_SHOWNOACTIVATE
-                                } else {
-                                    windows::Win32::UI::WindowsAndMessaging::SW_HIDE
-                                },
-                            );
-                        }
-                    }
-                    for (b, _) in self.blurs.values() {
-                        blur::set_visible(*b, show);
-                    }
+                NativeEvent::ToggleVisibility { restore_icons } => {
+                    self.visibility.toggle(restore_icons);
+                    tracing::info!(visible = self.visibility.visible, restore_icons, "desktop visibility toggled");
                     self.update_regions();
                 }
                 NativeEvent::UpdateToast { msg, action, url } => {

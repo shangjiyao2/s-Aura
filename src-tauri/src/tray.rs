@@ -21,7 +21,7 @@ pub fn set_desktop_enabled(app: &AppHandle, enabled: bool) {
     DESKTOP_ENABLED.store(enabled, Ordering::SeqCst);
     FENCES_VISIBLE.store(enabled, Ordering::SeqCst);
     WAS_TAKEOVER.store(false, Ordering::SeqCst);
-    if !enabled { icons_layer::show(); }
+    if !enabled && !crate::native::is_active() { icons_layer::show(); }
     for (label, win) in app.webview_windows() {
         if !label.starts_with("fence-") { continue; }
         if !enabled { let _ = win.set_enabled(false); let _ = win.hide(); }
@@ -173,8 +173,12 @@ pub fn toggle_fences_clean(app: &AppHandle) {
 
 fn toggle_impl(app: &AppHandle, restore_icons: bool) {
     if !desktop_enabled() { return; }
+    if crate::native::is_active() {
+        // 只提交切换意图；原生 UI 线程统一处理栅栏和 Explorer，避免显隐竞态。
+        crate::native::notify(crate::native::NativeEvent::ToggleVisibility { restore_icons });
+        return;
+    }
     let visible = FENCES_VISIBLE.load(Ordering::SeqCst);
-    crate::native::notify(crate::native::NativeEvent::Visible(!visible));
     for (label, win) in app.webview_windows() {
         if !label.starts_with("fence-") {
             continue;

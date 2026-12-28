@@ -4,6 +4,7 @@ import type { FenceConfig } from "@/ipc/types";
 import { TITLEBAR_H, useLayoutStore } from "@/stores/layoutStore";
 import { useUiStore } from "@/stores/uiStore";
 import { IconItem } from "./IconItem";
+import { usesNarrowActions } from "./presentation";
 
 interface Props {
   fence: FenceConfig;
@@ -36,6 +37,7 @@ export function Fence({
   const renaming = useUiStore((s) => s.renamingFence === fence.id);
   const setRenamingFence = useUiStore((s) => s.setRenamingFence);
   const setMenu = useUiStore((s) => s.setMenu);
+  const menu = useUiStore((s) => s.menu);
   const setViewMode = useLayoutStore((s) => s.setViewMode);
   const selection = useUiStore((state) => state.selection);
   const selectedIds = selection.fenceId === fence.id ? selection.ids : [];
@@ -47,7 +49,7 @@ export function Fence({
 
   const r = fenceRect(fence);
   const details = fence.viewMode === "details" || fence.viewMode === "tiles";
-  const narrow = r.w < 240;
+  const narrow = usesNarrowActions(r.w);
   const isDropTarget =
     (drag?.dropTarget === fence.id && drag.ids.length > 0) ||
     extDropFence === fence.id;
@@ -92,6 +94,7 @@ export function Fence({
           fenceId={fence.id}
           iconSize={details ? 24 : iconSize}
           details={details}
+          fenceWidth={r.w}
           tabIndex={id === (selectedIds[0] ?? fence.items[0]) ? 0 : -1}
           onIconMouseDown={onIconMouseDown}
           onLaunch={onLaunch}
@@ -104,7 +107,7 @@ export function Fence({
     <div
       className={`fence${narrow ? " narrow" : ""}${details ? " details-view" : ""}${fence.collapsed ? " collapsed" : ""}${isDropTarget ? " drop-target" : ""}${isMovingSelf ? " dragging" : ""}`}
       data-fence-id={fence.id}
-      style={{ left: r.x, top: r.y, width: r.w, height: r.h, "--title-actions": narrow ? "44px" : "68px" } as React.CSSProperties}
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h, "--title-actions": narrow ? "22px" : "66px" } as React.CSSProperties}
       onMouseLeave={() => setPreviewOpen(false)}
     >
       <div
@@ -120,6 +123,9 @@ export function Fence({
         onMouseEnter={onTitleEnter}
         onMouseLeave={onTitleLeave}
       >
+        <svg className="fence-title-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <rect x="3" y="3" width="14" height="14" rx="3" /><path d="M3 8h14" />
+        </svg>
         {renaming ? (
           <input
             ref={inputRef}
@@ -143,9 +149,11 @@ export function Fence({
           onClick={() => setViewMode(fence.id, details ? "icons" : "details")}>
           {details ? "▦" : "☷"}
         </button>}
-        <button
+        {!narrow && <button
           type="button"
           className="collapse-btn"
+          aria-label={fence.collapsed ? t("fence.expand") : t("fence.collapse")}
+          aria-expanded={!fence.collapsed}
           title={fence.collapsed ? t("fence.expand") : t("fence.collapse")}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={() => {
@@ -154,8 +162,9 @@ export function Fence({
           }}
         >
           {fence.collapsed ? "▾" : "▴"}
-        </button>
+        </button>}
         <button type="button" className="more-btn" aria-label={t("fence.more")} title={t("fence.more")}
+          aria-haspopup="menu" aria-expanded={menu?.fenceId === fence.id}
           onClick={(event) => {
             event.stopPropagation();
             const rect = event.currentTarget.getBoundingClientRect();

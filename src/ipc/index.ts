@@ -123,7 +123,7 @@ export const saveMonitorLayout = (
 export const setAutostart = (enable: boolean) =>
   invoke<void>("set_autostart", { enable });
 
-export const openSettingsWindow = (section?: "general" | "desktop" | "search" | "gestures" | "appearance" | "about") => invoke<void>("open_settings", { section });
+export const openSettingsWindow = (section?: "general" | "desktop" | "search" | "appearance" | "about") => invoke<void>("open_settings", { section });
 export const onSettingsSectionRequested = (cb: (section: string) => void) =>
   listen<string>("settings-section-requested", (e) => cb(e.payload));
 export const openOnboardingWindow = () => invoke<void>("open_onboarding");

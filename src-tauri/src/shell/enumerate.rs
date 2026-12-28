@@ -143,8 +143,10 @@ fn metadata_modified(meta: &std::fs::Metadata) -> Option<u64> {
     meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok().map(|duration| duration.as_secs())
 }
 
-fn metadata_version(meta: &std::fs::Metadata) -> String {
-    format!("{}:{}:{}:{}", meta.creation_time(), meta.last_write_time(), meta.file_size(), meta.file_attributes())
+pub(super) fn metadata_version(meta: &std::fs::Metadata) -> String {
+    // Windows 目录枚举的大小恒为0，句柄查询却可能返回目录索引占用，不能据此误判变更。
+    let size = if meta.is_dir() { 0 } else { meta.file_size() };
+    format!("{}:{}:{}:{}", meta.creation_time(), meta.last_write_time(), size, meta.file_attributes())
 }
 
 /// Shell 显示名：尊重系统"隐藏已知类型扩展名"设置，.lnk 不带扩展名等。

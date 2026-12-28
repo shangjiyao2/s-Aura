@@ -4,7 +4,6 @@ mod commands;
 mod config;
 mod desktop;
 mod everything;
-mod gestures;
 mod logging;
 mod launcher;
 mod native;
@@ -51,7 +50,6 @@ pub fn run() {
     let launcher_state = launcher::LauncherState::load(&dirs);
     let search_hotkey = search_window::SearchHotkeyState::load(&dirs);
     let search_preferences = search_preferences::SearchPreferencesState::load(&dirs);
-    let gesture_state = gestures::GestureState::load(&dirs);
 
     // panic 兜底：无论何处崩溃都先恢复系统图标层（需求 R2）
     let default_panic = std::panic::take_hook();
@@ -74,7 +72,6 @@ pub fn run() {
         .manage(launcher_state)
         .manage(search_hotkey)
         .manage(search_preferences)
-        .manage(gesture_state)
         .manage(everything::EverythingState::new())
         .manage(shell::start())
         .manage(std::sync::Arc::new(watcher::DesktopModel::default()))
@@ -132,12 +129,6 @@ pub fn run() {
             search_preferences::remember_search,
             search_preferences::remove_recent_search,
             search_preferences::clear_recent_searches,
-            gestures::get_gesture_settings,
-            gestures::configure_gestures,
-            gestures::set_gesture_auto_execute,
-            gestures::set_gesture_binding,
-            gestures::save_gesture_template,
-            gestures::cancel_gesture_capture,
             everything::get_everything_status,
             everything::refresh_quick_search,
             everything::search_everything,
@@ -168,7 +159,6 @@ pub fn run() {
             desktop::click_through::start(app.handle().clone());
             tray::init(app.handle())?;
             app.state::<search_window::SearchHotkeyState>().start(app.handle().clone());
-            app.state::<gestures::GestureState>().start(app.handle().clone());
             if initial.search_enabled { launcher::start_refresh(app.handle().clone()); }
 
             // v1.1 P1-4：启动静默检查更新（延迟 + 24h 节流，可在设置关闭）
@@ -214,7 +204,6 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 app.state::<everything::EverythingState>().shutdown();
                 app.state::<search_window::SearchHotkeyState>().shutdown();
-                app.state::<gestures::GestureState>().shutdown();
                 // 正常退出路径：恢复系统图标层（需求 R2）
                 desktop::icons_layer::shutdown();
             }

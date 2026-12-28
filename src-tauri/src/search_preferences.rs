@@ -267,9 +267,6 @@ pub async fn set_search_shortcuts(
     let shortcuts = validate_shortcuts(shortcuts)?;
     let global = app.state::<crate::search_window::SearchHotkeyState>().current_shortcut();
     if shortcuts.values().any(|key| key == &global) { return Err("窗口内快捷键不能与全局搜索快捷键相同".into()); }
-    if app.try_state::<crate::gestures::GestureState>().is_some_and(|state| {
-        let config = state.config(); config.enabled && shortcuts.values().any(|key| key == &config.shortcut)
-    }) { return Err("窗口内快捷键不能与已开启的手势快捷键相同".into()); }
     let state = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || state.commit(Some(&app), |data| { data.shortcuts = shortcuts; Ok(()) }))
         .await.map_err(|error| error.to_string())?

@@ -4,8 +4,17 @@
 pub(crate) mod config_store;
 #[path = "../src/shell/icon.rs"]
 pub(crate) mod shell_icon;
+#[path = "../src/shell/image_proxy.rs"]
+pub(crate) mod image_proxy;
+#[path = "../src/shell/enumerate.rs"]
+pub(crate) mod enumerate;
 #[path = "../src/config/models.rs"]
 pub(crate) mod config_models;
+#[path = "../src/config/topology.rs"]
+pub(crate) mod topology;
+
+pub(crate) use config_models::{Layout, MonitorLayout};
+pub(crate) use shell_icon as icon;
 
 mod shell {
     pub(crate) use crate::shell_icon as icon;
@@ -13,7 +22,7 @@ mod shell {
 
 mod config {
     pub(crate) use crate::config_store as store;
-    pub(crate) use crate::config_models::{Settings, Rule, default_rules};
+    pub(crate) use crate::config_models::*;
     pub struct AppDirs {
         pub config: std::path::PathBuf,
         pub cache: std::path::PathBuf,
@@ -108,8 +117,6 @@ mod launcher;
 mod search_window;
 #[path = "../src/search_preferences.rs"]
 mod search_preferences;
-#[path = "../src/gestures/mod.rs"]
-mod gestures;
 #[path = "../src/everything/mod.rs"]
 mod everything;
 #[path = "../src/launcher_runtime_tests.rs"]

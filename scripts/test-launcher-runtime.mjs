@@ -9,8 +9,6 @@ import { createEverythingFixtures, loadEverythingFixtures, runEverythingChecks, 
 import {runModeChecks} from './launcher-mode-test.mjs';
 import {runSettingsChecks,runShortcutChecks} from './launcher-shortcut-test.mjs';
 import {runCustomShortcutChecks} from './launcher-custom-shortcut-test.mjs';
-import {runGestureChecks} from "./gesture-recording-test.mjs";
-import {runGestureActionChecks} from "./gesture-actions-test.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const resumeIndex = process.argv.indexOf('--resume');
@@ -24,8 +22,6 @@ const shortcut = path.join(fixture, "搜索联调应用.lnk");
 const receipt = path.join(fixture, resume ? "remaining-launch-receipt.txt" : "launch-receipt.txt");
 const source = path.join(fixture, "helper.rs");
 if (!resume) {
-if(process.argv.includes("--gesture-actions")) fs.copyFileSync(path.join(root,"scripts","gesture-app-fixture.rs"),source);
-else {
 fs.writeFileSync(source, `#![windows_subsystem = "windows"]
 fn main() {
     let receipt = std::env::var("SAURA_LAUNCHER_SMOKE_MARKER").unwrap();
@@ -34,10 +30,9 @@ fn main() {
     std::fs::write(receipt, format!("args={args:?}\\ncwd={}\\n", cwd.display())).unwrap();
 }
 `);
-}
 execFileSync("rustc", [source, "-o", helper], { windowsHide: true, stdio: "pipe" });
 }
-const everythingData = resume && !process.argv.includes("--gestures") && !process.argv.includes("--gesture-actions") ? loadEverythingFixtures(fixture) : process.argv.includes('--everything') ? createEverythingFixtures(fixture, helper) : null;
+const everythingData = resume ? loadEverythingFixtures(fixture) : process.argv.includes('--everything') ? createEverythingFixtures(fixture, helper) : null;
 const literal = (value) => `'${value.replaceAll("'", "''")}'`;
 if (!resume) {
 execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command",
@@ -134,7 +129,7 @@ try {
   if (process.argv.includes('--settings')) {
     const target = await until(async () => (await targets()).find(item => item.url.includes('settings.html')), 'cold settings WebView', 35000);
     cdp = await Cdp.connect(target);
-    await until(() => cdp.evaluate(`document.querySelector('.settings-header h1')?.textContent==='总体设置' && document.querySelectorAll('.settings-nav button').length===6`), 'cold settings UI');
+    await until(() => cdp.evaluate(`document.querySelector('.settings-header h1')?.textContent==='总体设置' && document.querySelectorAll('.settings-nav button').length===5`), 'cold settings UI');
     assert(!(await targets()).some(item => item.url.includes('search.html')), 'settings must render before any search WebView exists');
     fs.writeFileSync(path.join(fixture, 'settings-cold.png'), Buffer.from((await cdp.send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
     assert.equal((await control('SETTINGS_CLOSE')).trim(), 'Ok(())');
@@ -145,6 +140,8 @@ try {
     cdp = await Cdp.connect(await until(async () => (await targets()).find(item => item.url.includes('settings.html')), 'settings reopened from event'));
     await until(() => cdp.evaluate(`document.querySelector('.settings-header h1')?.textContent==='总体设置'`), 'event settings UI');
     assert.equal(await cdp.evaluate(`window.__TAURI_INTERNALS__.invoke('open_settings', {section: '../invalid'}).then(() => null, error => String(error))`), '不支持的设置页面');
+    assert.equal(await cdp.evaluate(`window.__TAURI_INTERNALS__.invoke('open_settings', {section: 'gestures'}).then(() => null, error => String(error))`), '不支持的设置页面');
+    assert(await cdp.evaluate(`![...document.querySelectorAll('.settings-nav button')].some(button=>button.textContent==='手势') && !document.querySelector('.gesture-settings, .gesture-bindings')`));
     await Promise.all(Array.from({length: 3}, () => cdp.invoke('open_settings', {section: 'general'})));
     assert.equal((await targets()).filter(item => item.url.includes('settings.html')).length, 1);
     assert.equal((await control('SETTINGS_CLOSE')).trim(), 'Ok(())');
@@ -163,13 +160,7 @@ try {
   const selector = `.app-card-main[data-app-id="${app.id}"]`;
   const click = (selector) => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click(); true`);
   const setInput = (selector, value) => cdp.evaluate(`(() => { const input=document.querySelector(${JSON.stringify(selector)}); const prototype=input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(prototype,'value').set.call(input,${JSON.stringify(value)}); input.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
-  if(process.argv.includes("--gesture-actions")) {
-    const result=await runGestureActionChecks({fixture,receipt,app,cdp,until,control,targets,connect:target=>Cdp.connect(target)});
-    cdp=result.cdp;checks.push(...result.checks);
-  } else if(process.argv.includes("--gestures")) {
-    const result=await runGestureChecks({fixture,cdp,until,control,targets,connect:target=>Cdp.connect(target)});
-    cdp=result.cdp;checks.push(...result.checks);
-  } else if(process.argv.includes('--custom-shortcuts')||process.argv.includes('--custom-reopen')) {
+  if(process.argv.includes('--custom-shortcuts')||process.argv.includes('--custom-reopen')) {
     const result=await runCustomShortcutChecks({fixture,data:everythingData,cdp,until,control,targets,connect:target=>Cdp.connect(target),reopenOnly:process.argv.includes('--custom-reopen')});
     cdp=result.cdp;checks.push(...result.checks);
   } else if(process.argv.includes('--settings')) {
@@ -253,7 +244,7 @@ try {
   await control("QUIT");
   assert.equal(await exit, 0);
   const reportName=process.argv.includes('--settings')?'settings-report.json':process.argv.includes('--shortcuts')?'shortcuts-report.json':process.argv.includes('--modes-reopen')?'modes-reopen-report.json':process.argv.includes('--modes')?'modes-report.json':resume?(copyOnly?'copy-report.json':'remaining-report.json'):'report.json';
-  const customReport=process.argv.includes("--gesture-actions")?"gesture-actions-report.json":process.argv.includes("--gestures")?"gestures-report.json":process.argv.includes('--custom-reopen')?'custom-reopen-report.json':process.argv.includes('--custom-shortcuts')?'custom-shortcuts-report.json':reportName;
+  const customReport=process.argv.includes('--custom-reopen')?'custom-reopen-report.json':process.argv.includes('--custom-shortcuts')?'custom-shortcuts-report.json':reportName;
   fs.writeFileSync(path.join(fixture, customReport), JSON.stringify({ passed: true, skipCopy: process.argv.includes('--skip-copy'), checks, durationMs: Date.now() - started }, null, 2));
   console.log(JSON.stringify({ passed: true, checks, output: fixture }));
 } catch (error) {
@@ -269,7 +260,6 @@ try {
   if (!exited) child.kill();
   process.exitCode = 1;
 } finally {
-  if(process.argv.includes("--gesture-actions")) fs.writeFileSync(receipt.replace(/\.txt$/, ".quit"), "stop fixture");
   cdp?.close();
   fs.writeFileSync(path.join(fixture, resume ? (copyOnly ? "copy-runtime.log" : "remaining-runtime.log") : "runtime.log"), log);
 }

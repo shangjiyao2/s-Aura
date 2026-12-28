@@ -44,17 +44,9 @@ struct Response {
 }
 
 fn version(id: &str) -> String {
-    use std::os::windows::fs::MetadataExt;
-    std::fs::metadata(id)
-        .map(|m| {
-            format!(
-                "{}:{}:{}:{}",
-                m.creation_time(),
-                m.last_write_time(),
-                m.file_size(),
-                m.file_attributes()
-            )
-        })
+    // 与DirEntry::metadata保持不跟随链接的语义，并共用目录大小归一化规则。
+    std::fs::symlink_metadata(id)
+        .map(|meta| super::enumerate::metadata_version(&meta))
         .unwrap_or_default()
 }
 
@@ -418,6 +410,15 @@ pub(crate) fn diagnostic(mode: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn directory_version_matches_enumerator_metadata() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let entry = std::fs::read_dir(path.parent().unwrap()).unwrap().flatten()
+            .find(|entry| entry.path() == path).unwrap();
+        let enumerated = super::super::enumerate::metadata_version(&entry.metadata().unwrap());
+        assert_eq!(version(path.to_str().unwrap()), enumerated,
+            "Directory allocation size must not invalidate an enumerated icon request");
+    }
     fn request() -> Request {
         Request {
             protocol: PROTOCOL,

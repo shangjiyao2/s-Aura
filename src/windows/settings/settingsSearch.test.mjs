@@ -36,6 +36,7 @@ const zh = JSON.parse(await readFile(new URL("../../i18n/zh-CN.json", import.met
 const en = JSON.parse(await readFile(new URL("../../i18n/en-US.json", import.meta.url), "utf8"));
 const readKey = (resource, key) => key.split(".").reduce((value, part) => value?.[part], resource);
 assert.equal(new Set(SETTINGS_SEARCH_DEFINITIONS.map((entry) => entry.id)).size, SETTINGS_SEARCH_DEFINITIONS.length);
+assert.deepEqual([...new Set(SETTINGS_SEARCH_DEFINITIONS.map((entry) => entry.section))].sort(), ["about", "appearance", "desktop", "general", "search"]);
 for (const entry of SETTINGS_SEARCH_DEFINITIONS) {
   for (const resource of [zh, en]) {
     assert.equal(typeof readKey(resource, entry.labelKey), "string", entry.labelKey);

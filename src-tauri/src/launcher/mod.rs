@@ -3,7 +3,6 @@
 #[cfg(test)]
 mod tests;
 mod windows;
-mod activation;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
@@ -419,50 +418,6 @@ impl LauncherState {
         let data = windows::icon(&location, size)?;
         self.inner.lock().icons.insert(key, data.clone());
         Ok(data)
-    }
-
-    pub(crate) fn binding_app(&self, id: &str) -> Result<LauncherApp, String> {
-        self.snapshot().apps.into_iter()
-            .find(|app| app.id == id && !app.hidden)
-            .ok_or_else(|| "绑定应用不存在或已隐藏，请刷新应用目录并重新绑定".into())
-    }
-
-    /// 手势自动执行专用：先切换已有窗口，否则保留原 EXE/LNK/AUMID 启动语义。
-    pub(crate) fn activate_app(&self, id: &str) -> Result<String, String> {
-        let (entry, last_used) = {
-            let mut inner = self.inner.lock();
-            let entry = inner.catalog.iter().find(|entry| entry.id == id)
-                .cloned().ok_or("绑定应用不存在，请重新绑定")?;
-            if inner.preferences.apps.get(id).is_some_and(|pref| pref.hidden) {
-                return Err("绑定应用已隐藏，请重新绑定".into());
-            }
-            if !inner.in_flight.insert(id.into()) {
-                return Err("该应用正在启动或切换".into());
-            }
-            let last_used = inner.preferences.apps.get(id).map(|pref| pref.last_used).unwrap_or(0);
-            (entry, last_used)
-        };
-        let _guard = LaunchGuard { state: self.clone(), id: id.into() };
-        let result = if activation::switch_existing(&entry)? {
-            "switched"
-        } else {
-            if now_ms().saturating_sub(last_used) < 2000 {
-                return Err("应用刚刚启动，窗口尚未出现，请稍后重试".into());
-            }
-            windows::launch(&entry.target)?;
-            "launched"
-        };
-        let mut inner = self.inner.lock();
-        if result == "launched" {
-            finish_launch_record(&mut inner, id, now_ms(), |preferences| store::atomic_save(&self.preferences_path, preferences));
-        } else {
-            inner.preferences.apps.entry(id.into()).or_default().last_used = now_ms();
-            if let Err(error) = store::atomic_save(&self.preferences_path, &inner.preferences) {
-                tracing::warn!(%error, "launcher history save failed after accepted switch");
-                inner.error = Some(format!("应用已切换，但使用记录保存失败：{error}"));
-            }
-        }
-        Ok(result.into())
     }
 }
 

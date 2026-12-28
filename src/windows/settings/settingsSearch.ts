@@ -1,4 +1,4 @@
-export type SettingsSection = "general" | "desktop" | "search" | "gestures" | "appearance" | "about";
+export type SettingsSection = "general" | "desktop" | "search" | "appearance" | "about";
 export type DesktopSection = "behavior" | "rules" | "appearance";
 
 export interface SettingsSearchEntry {
@@ -41,7 +41,6 @@ export const SETTINGS_SEARCH_DEFINITIONS: SettingsSearchDefinition[] = [
   { id: "searchScope", section: "search", labelKey: "settings.searchDefaultScope", hintKey: "settings.searchScopeHint" },
   { id: "searchHistory", section: "search", labelKey: "settings.searchHistory" },
   { id: "searchApps", section: "search", labelKey: "settings.searchAppsSection", hintKey: "settings.searchAppsHint" },
-  { id: "gestures", section: "gestures", labelKey: "settings.gesturesTitle", hintKey: "settings.gesturesHint" },
   { id: "updateCheck", section: "about", labelKey: "settings.checkUpdate", hintKey: "settings.updateCheckHint" },
   { id: "autoCheckUpdate", section: "about", labelKey: "settings.autoCheckUpdate" },
   { id: "updateSource", section: "about", labelKey: "settings.updateSource", hintKey: "settings.updateSourceHint" },
